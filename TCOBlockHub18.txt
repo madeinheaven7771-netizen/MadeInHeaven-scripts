@@ -1,4 +1,4 @@
--- TCO BLOCK HUB  v2.8  CLONE MASTER
+-- TCO BLOCK HUB  v2.9  OWNER MODE
 -- Owner and creator: Tramposo (Roblox: A_tramposo)
 -- The Chosen One by TomazDev. Everything that destroys or moves blocks works on YOUR blocks only.
 -- ============================================================
@@ -1691,7 +1691,7 @@ make("Frame", { Position = UDim2.new(0, 12, 1, -1), Size = UDim2.new(1, -24, 0, 
     BorderSizePixel = 0, Parent = topBar })
 
 local versionChip = make("TextLabel", { Position = UDim2.fromOffset(200, 15), Size = UDim2.fromOffset(40, 18),
-    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v2.8", TextColor3 = Theme.Text,
+    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v2.9", TextColor3 = Theme.Text,
     TextSize = 11, Font = Enum.Font.GothamBold, Parent = topBar }, { corner(9) })
 CollectionService:AddTag(versionChip, "TCOHubVersion")
 
@@ -1873,7 +1873,7 @@ local function playIntro()
     end
     tween(shine, 1.4, { Offset = Vector2.new(1, 0) }, Enum.EasingStyle.Sine)
     local badge = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(220, 190),
-        Size = UDim2.fromOffset(262, 22), Text = "v2.8 CLONE MASTER  ·  by Tramposo", TextTransparency = 1,
+        Size = UDim2.fromOffset(262, 22), Text = "v2.9 OWNER MODE  ·  by Tramposo", TextTransparency = 1,
         BackgroundColor3 = Theme.Royal, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center,
         Font = Enum.Font.GothamBold, TextSize = 11, Parent = stage })
     corner(11).Parent = badge
@@ -2012,6 +2012,7 @@ local backupPage = createTab("Backup")
 local settings = createTab("Settings")
 local updatesPage = createTab("Updates")
 local creditsPage = createTab("Credits")
+local ownerPage = createTab("Owner")
 local particlesToggle = createToggle(settings, "Particles", "Floating blocks", true)
 local pulseToggle = createToggle(settings, "GlowPulse", "Glow pulse", true)
 local function boot()
@@ -2078,7 +2079,8 @@ gui.Destroying:Connect(function()
 end)
 
 return { gui = gui, window = window, pages = { antiPage, padsPage, buildPage, home, stashPage, unanchorPage, weldingPage, magePage,
-        backupPage, destructionPage, updatesPage, creditsPage }, tools = toolsPage,
+        backupPage, destructionPage, updatesPage, creditsPage, ownerPage }, tools = toolsPage,
+    owner = ownerPage, tabButton = function(n) return tabs[n] and tabs[n].button end,
     home = home, stash = stashPage, welding = weldingPage, mage = magePage, updates = updatesPage, credits = creditsPage, selectTab = selectTab,
     unanchor = unanchorPage, backup = backupPage, destruction = destructionPage, settings = settings, style = Style, theme = Theme, restyle = restyle, replayOpen = replayOpen, toggle = toggle, boot = boot,
     onHide = function(fn) table.insert(tabChanged, fn) end }
@@ -10153,7 +10155,7 @@ end)()
 ;(function()
 if not (Hub.kit and Hub.home) then return end
 local make, button = Hub.kit.make, Hub.kit.button
-local VERSION = "2.8"
+local VERSION = "2.9"
 local OWNER_NAME, OWNER_USER = "Tramposo", "A_tramposo"
 local FAV_FILE = "TCOFavourites.json"
 
@@ -10198,6 +10200,7 @@ local function index()
     add("⚠️ Trap pads", "Pads", "trap slot button block enlighten admin command", goTo("Pads"))
     add("🏗 Build save and load", "Build", "auto build order fast mode progress preview offset", goTo("Build"))
     add("✋ Move tool and Copy tool", "Tools", "motool move copy duplicate", goTo("Tools"))
+    add("👑 Owner login", "Settings", "owner password self test report", function() Hub.owner_api.prompt(true) end)
     add("💎 Stash Vault", "Stash", "stash bucket gear enlighten clone vault loadout restock", function() Hub.stash_api.open("Stash") end)
     add("💾 Backup, restore, undo", "Backup", "protect damage log restore quick bar undo vault", goTo("Backup"))
     add("⚙️ Settings", "Settings", "theme colour color shape size glow intro animation", goTo("Settings"))
@@ -10410,6 +10413,9 @@ end)
 
 -- ══ Updates ═══════════════════════════════════════════════════
 local LOG = {
+    { "2.9", "Owner Mode", {
+        "Password login with a gold Owner tab",
+        "Self-test, AI report, clone manager, combo recorder, console and more" } },
     { "2.8", "Clone Master", {
         "Step back and Reset modes after each clone, with adjustable studs and direction",
         "Ghost preview of clone spots, 4 shapes, auto retry, gets gear back after reset" } },
@@ -10509,6 +10515,778 @@ thanks.LayoutOrder = #CREDITS + 2
 
 Hub.panic = panic
 Hub.search = function(query) searchBox.Text = query or ""; refresh(); return results end
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  OWNER MODE — password login and 13 owner tools
+--  Note: this is a client script, so the password only keeps the
+--  buttons hidden. Anyone holding the source can edit around it.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+if not (Hub.kit and Hub.owner) then return end
+local PlayersSvc = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local TextChat = game:GetService("TextChatService")
+local Http = game:GetService("HttpService")
+local Lighting = game:GetService("Lighting")
+local World = game:GetService("Workspace")
+local LPl = PlayersSvc.LocalPlayer
+local V3 = Vector3.new
+local make = Hub.kit.make
+local GOLD = Color3.fromRGB(255, 196, 64)
+local BUILD_VERSION = "2.9"
+
+-- ── Saved data ────────────────────────────────────────────────
+local FILE = "TCOOwner.json"
+local data = { simple = false, keep = {}, journal = {}, notes = {}, combos = {}, warnAt = 1 }
+pcall(function()
+    for k, v in pairs(Http:JSONDecode(readfile(FILE))) do
+        if data[k] ~= nil and type(v) == type(data[k]) then data[k] = v end
+    end
+end)
+local function save() pcall(function() writefile(FILE, Http:JSONEncode(data)) end) end
+
+local unlocked, win = false, nil
+local function refresh() if win and win.frame.Visible then win.refresh() end end
+local function status(str, fraction) if win then win.status(str, fraction) end end
+local function guard()
+    if not unlocked then showPopup("🔒  Owner login needed") end
+    return unlocked
+end
+
+-- ── Shared helpers ────────────────────────────────────────────
+local function scrub(str)                       -- no other player names leave the game
+    str = tostring(str)
+    for _, p in ipairs(PlayersSvc:GetPlayers()) do
+        if p ~= LPl then
+            for _, n in ipairs({ p.Name, p.DisplayName }) do
+                if type(n) == "string" and #n > 2 then
+                    str = str:gsub((n:gsub("%p", "%%%0")), "[player]")
+                end
+            end
+        end
+    end
+    return str
+end
+local function findTool(name)
+    local char, pack = LPl.Character, LPl:FindFirstChild("Backpack")
+    return (char and char:FindFirstChild(name)) or (pack and pack:FindFirstChild(name))
+end
+local function rootPart() return LPl.Character and LPl.Character:FindFirstChild("HumanoidRootPart") end
+local function folder(parent, name)
+    local f = World:FindFirstChild(parent)
+    return f and (name and f:FindFirstChild(name) or f)
+end
+local function isAdmin() return LPl.Team ~= nil and LPl.Team.Name == "Chosen" end
+local function canCommand() return isAdmin() or findTool("The Arkenstone") ~= nil end
+local function command(msg)
+    local sent = pcall(function() TextChat.TextChannels.RBXGeneral:SendAsync(msg) end)
+    if not sent then pcall(function() LPl:Chat(msg) end) end
+end
+local function ping()
+    local ok, value = pcall(function() return LPl:GetNetworkPing() end)
+    return ok and math.floor(value * 2000 + 0.5) or -1
+end
+local function executor()
+    local ok, name, version = pcall(function() return identifyexecutor() end)
+    return ok and (tostring(name) .. " " .. tostring(version or "")) or "unknown"
+end
+local function copy(str) return (pcall(function() setclipboard(str) end)) end
+
+-- ── 11. Error catcher ─────────────────────────────────────────
+local errors, links = {}, {}
+pcall(function()
+    table.insert(links, game:GetService("LogService").MessageOut:Connect(function(msg, kind)
+        if kind == Enum.MessageType.MessageError or kind == Enum.MessageType.MessageWarning then
+            table.insert(errors, 1, os.date("%H:%M:%S") .. " " .. scrub(msg):sub(1, 160))
+            while #errors > 20 do table.remove(errors) end
+        end
+    end))
+end)
+
+-- ── 1. Self-test ──────────────────────────────────────────────
+local results, timings, testing = {}, {}, false
+local function note(state, name, detail)
+    table.insert(results, { state = state, name = name, detail = detail or "" })
+end
+local function describeTool(tool)
+    local parts = {}
+    for _, d in ipairs(tool:GetDescendants()) do
+        if d.ClassName:find("Remote") or d.ClassName:find("Bindable") or d:IsA("LocalScript") then
+            table.insert(parts, d.Name .. ":" .. d.ClassName)
+        end
+    end
+    return #parts > 0 and table.concat(parts, ", ") or "no remotes seen"
+end
+local function passiveChecks()
+    for _, fn in ipairs({ "writefile", "readfile", "setclipboard", "identifyexecutor", "hookmetamethod",
+        "getnamecallmethod", "newcclosure" }) do
+        local ok = pcall(function()
+            local env = getfenv()
+            assert(type(env[fn]) == "function")
+        end)
+        note(ok and "ok" or "warn", "Executor: " .. fn, ok and "supported" or "missing")
+    end
+    local chat = pcall(function() assert(TextChat.TextChannels.RBXGeneral) end)
+    note(chat and "ok" or "warn", "Chat channel", chat and "new chat" or "legacy chat fallback")
+    note(canCommand() and "ok" or "fail", "Command permission",
+        isAdmin() and "admin team" or (canCommand() and "Arkenstone" or "no admin, no Arkenstone"))
+    for _, name in ipairs({ "Build", "Delete", "Paint", "Shape", "Sign", "Shovel" }) do
+        local tool = findTool(name)
+        note(tool and "ok" or "warn", "Tool " .. name, tool and describeTool(tool) or "not found")
+    end
+    note(folder("Bricks") and "ok" or "fail", "workspace.Bricks", folder("Bricks") and "found" or "missing")
+    note(folder("Bricks", LPl.Name) and "ok" or "warn", "Your block folder",
+        folder("Bricks", LPl.Name) and (#folder("Bricks", LPl.Name):GetChildren() .. " blocks") or "build once first")
+    note(folder("Clones") and "ok" or "warn", "workspace.Clones", folder("Clones") and "found" or "not seen yet")
+    local ms = ping()
+    note(ms < 0 and "warn" or (ms < 250 and "ok" or "warn"), "Ping", ms < 0 and "unknown" or (ms .. " ms"))
+    note(Hub.stash_api and Hub.spells and Hub.engine and "ok" or "fail", "Hub modules",
+        Hub.stash_api and Hub.spells and Hub.engine and "loaded" or "something failed to load")
+end
+
+local function waitFor(check, limit)
+    local start = os.clock()
+    while os.clock() - start < limit do
+        if check() then return math.floor((os.clock() - start) * 1000) end
+        task.wait()
+    end
+    return nil
+end
+local function fire(tool, ...)
+    local args = table.pack(...)
+    local event = tool:FindFirstChild("origevent")
+    if event then task.spawn(function() event:Invoke(table.unpack(args, 1, args.n)) end)
+    else tool.Script.Event:FireServer(table.unpack(args, 1, args.n)) end
+end
+-- builds ONE block of your own next to you, edits it, then removes it
+local function liveChecks()
+    local root, build, delete = rootPart(), findTool("Build"), findTool("Delete")
+    if not (root and build and delete) then note("warn", "Live test", "needs the Build and Delete tools"); return end
+    for _, p in ipairs(PlayersSvc:GetPlayers()) do
+        local r = p ~= LPl and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+        if r and (r.Position - root.Position).Magnitude < 30 then
+            note("warn", "Live test", "skipped, someone is too close"); return
+        end
+    end
+    local backpack = LPl:FindFirstChild("Backpack")
+    local function grab(tool) tool.Parent = LPl.Character; task.wait(0.15) end
+    local at = root.Position + V3(8, 4, 0)
+    local pos = V3(math.floor(at.X / 4) * 4 + 2, math.floor(at.Y / 4) * 4 + 2, math.floor(at.Z / 4) * 4 + 2)
+    local function mine()
+        local f = folder("Bricks", LPl.Name)
+        for _, b in ipairs(f and f:GetChildren() or {}) do
+            if (b.Position - pos).Magnitude < 3 then return b end
+        end
+        return nil
+    end
+    if mine() then note("warn", "Live test", "that spot already has a block, move and retry"); return end
+    grab(build)
+    fire(build, World.Terrain, Enum.NormalId.Top, pos, "normal")
+    local ms = waitFor(mine, 3)
+    local block = mine()
+    note(block and "ok" or "fail", "Live Build", block and (ms .. " ms") or "no block appeared")
+    if block then
+        timings.build = ms
+        local paint = findTool("Paint")
+        if paint then
+            grab(paint)
+            local goal = Color3.fromRGB(255, 0, 255)
+            fire(paint, block, Enum.NormalId.Top, block.Position, "color", goal, "smooth", "")
+            local took = waitFor(function() return block.Color == goal end, 2)
+            timings.paint = took
+            note(took and "ok" or "fail", "Live Paint", took and (took .. " ms") or "colour did not change")
+        end
+        local shape = findTool("Shape")
+        if shape then
+            grab(shape)
+            local before = block.Size
+            fire(shape, block, Enum.NormalId.Top, block.Position, "increase")
+            local took = waitFor(function() return block.Parent == nil or block.Size ~= before end, 2)
+            timings.resize = took
+            note(took and "ok" or "warn", "Live Resize", took and (took .. " ms") or "size did not change")
+        end
+        grab(delete)
+        fire(delete, block, rootPart().Position)
+        local took = waitFor(function() return block.Parent == nil end, 3)
+        timings.delete = took
+        note(took and "ok" or "fail", "Live Delete", took and (took .. " ms") or "test block is still there")
+    end
+    for _, tool in ipairs(LPl.Character:GetChildren()) do
+        if backpack and (tool == build or tool == delete or tool.Name == "Paint" or tool.Name == "Shape") then tool.Parent = backpack end
+    end
+    if canCommand() and isAdmin() then
+        command(";freeze me")
+        local took = waitFor(function() local r = rootPart(); return r and r.Anchored end, 2.5)
+        note(took and "ok" or "warn", "Live Freeze", took and (took .. " ms, root anchors") or "no anchor seen")
+        command(";unfreeze me")
+    end
+end
+local function selfTest(live)
+    if not guard() or testing then return end
+    testing = true
+    task.spawn(function()
+        table.clear(results)
+        status("Checking your setup", 0.2)
+        local ok, err = pcall(function()
+            passiveChecks()
+            refresh()
+            if live then status("Live test on one block", 0.6); liveChecks() end
+        end)
+        if not ok then note("fail", "Self-test crashed", scrub(err):sub(1, 120)) end
+        testing = false
+        local bad = 0
+        for _, r in ipairs(results) do if r.state == "fail" then bad = bad + 1 end end
+        status("Self-test done · " .. #results .. " checks, " .. bad .. " failed", 1)
+        refresh()
+    end)
+end
+
+-- ── 10. Game scanner ──────────────────────────────────────────
+local function scan()
+    local lines = {}
+    local top = {}
+    for _, c in ipairs(World:GetChildren()) do
+        if c.ClassName == "Folder" then table.insert(top, c.Name) end
+    end
+    table.insert(lines, "Folders: " .. table.concat(top, ", "))
+    local bricks = folder("Bricks")
+    table.insert(lines, "Builder folders: " .. (bricks and #bricks:GetChildren() or 0))
+    local f = folder("Bricks", LPl.Name)
+    local materials, total = {}, 0
+    for _, b in ipairs(f and f:GetChildren() or {}) do
+        total = total + 1
+        local m = tostring(b.Material):gsub("Enum%.Material%.", "")
+        materials[m] = (materials[m] or 0) + 1
+    end
+    local parts = {}
+    for m, n in pairs(materials) do table.insert(parts, m .. " " .. n) end
+    table.sort(parts)
+    table.insert(lines, "Your blocks: " .. total)
+    table.insert(lines, "Materials: " .. (#parts > 0 and table.concat(parts, ", ") or "none"))
+    local clones = folder("Clones", LPl.Name)
+    table.insert(lines, "Your clones: " .. (clones and #clones:GetChildren() or 0))
+    return lines
+end
+
+-- ── 6. Traffic watch ──────────────────────────────────────────
+local traffic, watching, hooked = {}, false, false
+local function brief(v)
+    local kind = typeof(v)
+    if kind == "Instance" then return v.ClassName .. "<" .. scrub(v.Name) .. ">" end
+    if kind == "string" then return '"' .. scrub(v):sub(1, 40) .. '"' end
+    return kind .. "(" .. tostring(v):sub(1, 40) .. ")"
+end
+local function record(remote, method, args)
+    pcall(function()
+        local out = {}
+        for i = 1, math.min(args.n, 8) do out[i] = brief(args[i]) end
+        local parent = remote.Parent and remote.Parent.Name or "?"
+        table.insert(traffic, 1, scrub(parent) .. "/" .. remote.Name .. ":" .. method .. "(" .. table.concat(out, ", ") .. ")")
+        while #traffic > 25 do table.remove(traffic) end
+    end)
+end
+local function setWatch(on)
+    if not guard() then return end
+    if on and not hooked then
+        local ok = pcall(function()
+            local old
+            local function spy(self, ...)
+                local method = getnamecallmethod()
+                if watching and (method == "FireServer" or method == "InvokeServer" or method == "Invoke") then
+                    -- formatted later: calling methods here would overwrite the namecall
+                    task.defer(record, self, method, table.pack(...))
+                end
+                return old(self, ...)
+            end
+            old = hookmetamethod(game, "__namecall", newcclosure and newcclosure(spy) or spy)
+        end)
+        if not ok then showPopup("⚠️  Your executor cannot watch remotes"); return end
+        hooked = true
+    end
+    watching = on
+end
+
+-- ── 9. Performance monitor ────────────────────────────────────
+local fps, fpsHistory, frames, since = 60, {}, 0, os.clock()
+table.insert(links, RunService.RenderStepped:Connect(function()
+    frames = frames + 1
+    local now = os.clock()
+    if now - since >= 0.5 then
+        fps = math.floor(frames / (now - since) + 0.5)
+        frames, since = 0, now
+        table.insert(fpsHistory, fps)
+        while #fpsHistory > 30 do table.remove(fpsHistory, 1) end
+    end
+end))
+
+-- ── 8. Speed tuner ────────────────────────────────────────────
+local function tune()
+    if not guard() then return end
+    local worst = ping()
+    for _, key in ipairs({ "build", "paint", "resize", "delete" }) do
+        if timings[key] then worst = math.max(worst, timings[key]) end
+    end
+    local speed = (worst < 0 and 2) or (worst > 350 and 1) or (worst < 130 and fps > 35 and 3) or 2
+    if Hub.stash_api then Hub.stash_api.data.speed = speed end
+    local label = ({ "Safe", "Normal", "Fast" })[speed]
+    showPopup("⚙️  Stash speed set to " .. label .. " (" .. worst .. " ms)")
+    return label
+end
+
+-- ── 2. Clone manager ──────────────────────────────────────────
+local function clones()
+    local f = folder("Clones", LPl.Name)
+    return f and f:GetChildren() or {}
+end
+local function holds(model)
+    local names = {}
+    for _, c in ipairs(model:GetChildren()) do if c:IsA("Tool") then table.insert(names, c.Name) end end
+    return #names > 0 and table.concat(names, " + ") or "no tools seen"
+end
+local function visit(i)
+    local model = clones()[i]
+    local theirs = model and model:FindFirstChild("HumanoidRootPart")
+    local root = rootPart()
+    if theirs and root then
+        LPl.Character:PivotTo(theirs.CFrame * CFrame.new(0, 0, 5))
+        showPopup("👥  Clone " .. i)
+    end
+end
+
+-- ── 3. Simple mode ────────────────────────────────────────────
+local TABS = { "Anti Grief", "Pads", "Build", "Tools", "Stash", "Unanchor", "Welding", "Mage", "Destruction",
+    "Backup", "Settings", "Updates", "Credits" }
+local function applySimple()
+    local on = unlocked and data.simple
+    for _, name in ipairs(TABS) do
+        local b = Hub.tabButton(name)
+        if b then b.Visible = not on or data.keep[name] == true end
+    end
+    if on then Hub.selectTab("Home") end
+end
+
+-- ── 7. Test journal ───────────────────────────────────────────
+local FEATURES = { "Anti Grief", "Trap pads", "Auto build", "Tools / MoTool", "Stash hold", "Clone: Step back",
+    "Clone: Reset", "Unanchor", "Storm", "Welding", "Mage", "Destruction", "Backup" }
+local MARKS = { [0] = "❔", [1] = "✅", [2] = "❌" }
+local function addNote(str)
+    str = scrub(str):sub(1, 180)
+    if not str:match("%S") then return end
+    table.insert(data.notes, 1, os.date("%m-%d %H:%M") .. " " .. str)
+    while #data.notes > 12 do table.remove(data.notes) end
+    save(); refresh()
+end
+
+-- ── 5. AI report ──────────────────────────────────────────────
+local function report()
+    local out = { "TCO BLOCK HUB REPORT v" .. BUILD_VERSION .. " (please remember what works and fix what fails)",
+        "Executor: " .. executor(), "PlaceId: " .. tostring(game.PlaceId), "Ping: " .. ping() .. " ms · FPS: " .. fps }
+    local function section(title, list, limit)
+        if #list == 0 then return end
+        table.insert(out, "\n[" .. title .. "]")
+        for i = 1, math.min(#list, limit) do table.insert(out, list[i]) end
+    end
+    local tests = {}
+    for _, r in ipairs(results) do table.insert(tests, r.state:upper() .. " | " .. r.name .. " | " .. r.detail) end
+    section("Self-test", tests, 30)
+    local journal = {}
+    for _, name in ipairs(FEATURES) do
+        local mark = data.journal[name]
+        if mark == 1 then table.insert(journal, "WORKS: " .. name)
+        elseif mark == 2 then table.insert(journal, "BROKEN: " .. name) end
+    end
+    section("Journal", journal, 20)
+    section("Owner notes", data.notes, 12)
+    section("Game", scan(), 6)
+    section("Errors", errors, 8)
+    section("Remote calls", traffic, 12)
+    return scrub(table.concat(out, "\n")):sub(1, 6000)
+end
+local reportBox
+local function makeReport()
+    if not guard() then return end
+    local text = report()
+    pcall(function() writefile("TCOReport.txt", text) end)
+    local copied = copy(text)
+    if reportBox then reportBox.Text = text end
+    showPopup(copied and "📋  Report copied, paste it to your AI" or "📄  Saved as TCOReport.txt")
+    status(copied and "Copied. Paste it in your chat with Claude" or "Saved to TCOReport.txt", 1)
+    return text
+end
+
+-- ── 13. Config backup ─────────────────────────────────────────
+local CONFIGS = { "TCOHubStyle", "TCOFavourites", "TCOStash", "TCOOwner", "TCOForms", "TCOShow", "TCOQuickBar",
+    "TCOCores", "TCOBlueprints", "TCOWeld" }
+local function backupConfig()
+    if not guard() then return end
+    local bundle, n = {}, 0
+    for _, name in ipairs(CONFIGS) do
+        local ok, text = pcall(function() return readfile(name .. ".json") end)
+        if ok and type(text) == "string" and #text > 0 then bundle[name] = text; n = n + 1 end
+    end
+    local ok = pcall(function() writefile("TCOConfigBackup.json", Http:JSONEncode(bundle)) end)
+    showPopup(ok and ("💾  Backed up " .. n .. " settings files") or "⚠️  Could not write files")
+end
+local function restoreConfig()
+    if not guard() then return end
+    local n = 0
+    local ok = pcall(function()
+        local bundle = Http:JSONDecode(readfile("TCOConfigBackup.json"))
+        for _, name in ipairs(CONFIGS) do            -- only known file names are written
+            if type(bundle[name]) == "string" then writefile(name .. ".json", bundle[name]); n = n + 1 end
+        end
+    end)
+    showPopup(ok and ("♻️  Restored " .. n .. " files, run the hub again") or "⚠️  No config backup found")
+end
+
+-- ── 4. Combo recorder ─────────────────────────────────────────
+local recording, playing, loop, slot, lastAt, playToken = false, false, false, 1, 0, 0
+local ACTIONS = {
+    { "Stash now", "stash", function() Hub.stash_api.run(Hub.stash_api.data.amount) end },
+    { "Go to vault", "vault", function() Hub.stash_api.goto(Hub.stash_api.data.slot) end },
+    { "Return", "back", function() Hub.stash_api.back() end },
+    { "Storm", "storm", function() Hub.actions.effect("storm") end },
+    { "Tornado", "tornado", function() Hub.actions.tornado() end },
+    { "Black hole", "blackhole", function() Hub.actions.blackHole() end },
+    { "Halo", "halo", function() Hub.actions.effect("halo") end },
+    { "Put blocks back", "putback", function() Hub.actions.putBack() end },
+    { "Cast spell", "cast", function() Hub.spells.cast(LPl:GetMouse().Hit.Position) end },
+    { "Stop all", "panic", function() Hub.panic() end },
+}
+local ACTION = {}
+for _, a in ipairs(ACTIONS) do ACTION[a[2]] = a end
+local function steps()
+    local key = tostring(slot)
+    data.combos[key] = data.combos[key] or {}
+    return data.combos[key]
+end
+local function addStep(kind, value)
+    local list = steps()
+    if #list >= 30 then showPopup("⚠️  30 steps is the limit"); return end
+    local now = os.clock()
+    local wait = (#list == 0 or lastAt == 0) and 0 or math.clamp(now - lastAt, 0.5, 15)
+    lastAt = now
+    table.insert(list, { kind = kind, v = value, wait = math.floor(wait * 10 + 0.5) / 10 })
+    save(); refresh()
+end
+pcall(function()
+    table.insert(links, LPl.Chatted:Connect(function(msg)
+        if recording and not playing and unlocked and msg:sub(1, 1) == ";" then addStep("chat", msg) end
+    end))
+end)
+local function stopCombo() playToken = playToken + 1; playing = false; refresh() end
+local function play()
+    if not guard() or playing then return end
+    local list = steps()
+    if #list == 0 then showPopup("⚠️  Combo " .. slot .. " is empty"); return end
+    playing, recording = true, false
+    playToken = playToken + 1
+    local mine = playToken
+    task.spawn(function()
+        repeat
+            for i, step in ipairs(list) do
+                local ends = os.clock() + (i == 1 and 0.5 or step.wait)
+                while os.clock() < ends and playToken == mine do task.wait(0.1) end
+                if playToken ~= mine then return end
+                status("Combo step " .. i .. "/" .. #list, i / #list)
+                if step.kind == "chat" then command(step.v)
+                elseif ACTION[step.v] then pcall(ACTION[step.v][3]) end
+            end
+        until not (loop and playToken == mine)
+        if playToken == mine then playing = false; status("Combo finished", 1); refresh() end
+    end)
+end
+
+-- ── Login ─────────────────────────────────────────────────────
+local function digest(str)
+    local h = 5381
+    local salted = "TCO::" .. str
+    for i = 1, #salted do h = (h * 33 + salted:byte(i)) % 4294967296 end
+    return h
+end
+local SECRET = 4123535295
+local tries, lockedUntil, dialog = 0, 0, nil
+local function closeDialog() if dialog then dialog:Destroy(); dialog = nil end end
+local setOwner
+
+local function openVaultDeck(page) if guard() then win.open(page); win.refresh() end end
+local function login(password)
+    if os.clock() < lockedUntil then return false, "Too many tries, wait " .. math.ceil(lockedUntil - os.clock()) .. "s" end
+    if digest(password) == SECRET then
+        tries = 0; setOwner(true); closeDialog()
+        showPopup("👑  Welcome, owner")
+        return true
+    end
+    tries = tries + 1
+    if tries >= 3 then tries = 0; lockedUntil = os.clock() + 30; return false, "Locked for 30 seconds" end
+    return false, "Wrong password (" .. (3 - tries) .. " left)"
+end
+
+local function prompt(direct)
+    if unlocked then openVaultDeck("Test"); return end
+    closeDialog()
+    dialog = make("Frame", Hub.gui, { Name = "OwnerLogin", AnchorPoint = Vector2.new(0.5, 0.5),
+        Position = UDim2.fromScale(0.5, 0.45), Size = UDim2.fromOffset(280, 150), BackgroundColor3 = PAL.bg,
+        BorderSizePixel = 0, Active = true, ZIndex = 80 })
+    make("UICorner", dialog, { CornerRadius = UDim.new(0, 14) })
+    make("UIStroke", dialog, { Color = GOLD, Thickness = 2 })
+    local title = make("TextLabel", dialog, { Position = UDim2.fromOffset(12, 10), Size = UDim2.new(1, -24, 0, 36),
+        BackgroundTransparency = 1, Text = "👑  Do you want to log in as owner?", TextColor3 = PAL.white,
+        Font = Enum.Font.GothamBlack, TextSize = 14, TextWrapped = true, ZIndex = 81 })
+    local function button(text, x, y, w, color, cb)
+        local b = make("TextButton", dialog, { Position = UDim2.fromOffset(x, y), Size = UDim2.fromOffset(w, 32),
+            BackgroundColor3 = color, Text = text, TextColor3 = PAL.white, Font = Enum.Font.GothamBold, TextSize = 12,
+            BorderSizePixel = 0, ZIndex = 81 })
+        make("UICorner", b, { CornerRadius = UDim.new(0, 8) })
+        b.MouseButton1Click:Connect(cb)
+        return b
+    end
+    local function ask()
+        for _, c in ipairs(dialog:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+        title.Text = "🔑  Owner password"
+        local box = make("TextBox", dialog, { Position = UDim2.fromOffset(16, 50), Size = UDim2.new(1, -32, 0, 32),
+            BackgroundColor3 = PAL.rowB, Text = "", PlaceholderText = "Tap and type", TextColor3 = PAL.white,
+            TextTransparency = 1, ClearTextOnFocus = false, BorderSizePixel = 0, Font = Enum.Font.Code, TextSize = 14,
+            ZIndex = 81 })
+        make("UICorner", box, { CornerRadius = UDim.new(0, 8) })
+        local dots = make("TextLabel", box, { Size = UDim2.fromScale(1, 1), BackgroundTransparency = 1, Text = "",
+            TextColor3 = GOLD, Font = Enum.Font.GothamBold, TextSize = 16, ZIndex = 82 })
+        box:GetPropertyChangedSignal("Text"):Connect(function() dots.Text = string.rep("•", #box.Text) end)
+        local function submit()
+            local ok, why = login(box.Text)
+            if not ok and dialog then title.Text = "⚠️  " .. why; box.Text = ""; dots.Text = "" end
+        end
+        box.FocusLost:Connect(function(enter) if enter then submit() end end)
+        button("Log in", 16, 100, 118, PAL.on, submit)
+        button("Cancel", 146, 100, 118, PAL.off, closeDialog)
+    end
+    if direct then ask() else
+        button("Yes, log in", 16, 70, 118, PAL.on, ask)
+        button("No thanks", 146, 70, 118, PAL.off, closeDialog)
+    end
+end
+
+-- ── 12. Command console ───────────────────────────────────────
+local history = {}
+local HELP = "stash [1-10] · vault 1-5 · back · stop · tab <name> · combo 1-3 · test [live] · report · scan · simple on/off"
+local function console(line)
+    if not unlocked then return false, "Owner login needed" end
+    local words = {}
+    for w in tostring(line):gmatch("%S+") do table.insert(words, w) end
+    local cmd, arg = (words[1] or ""):lower(), words[2]
+    local n = tonumber(arg)
+    if cmd == "" or cmd == "help" then return true, HELP end
+    if cmd == "stash" then
+        if arg and not (n and n >= 1 and n <= 10) then return false, "Use: stash 1-10" end
+        Hub.stash_api.run(n and math.floor(n) or Hub.stash_api.data.amount); return true, "Stashing"
+    elseif cmd == "vault" then
+        if not (n and n >= 1 and n <= 5 and n % 1 == 0) then return false, "Use: vault 1-5" end
+        Hub.stash_api.data.slot = n; Hub.stash_api.goto(n); return true, "Vault " .. n
+    elseif cmd == "back" then Hub.stash_api.back(); return true, "Returning"
+    elseif cmd == "stop" then stopCombo(); Hub.panic(); return true, "Stopped everything"
+    elseif cmd == "tab" then
+        local want = table.concat(words, " ", 2):lower()
+        for _, name in ipairs(TABS) do
+            if name:lower() == want then Hub.selectTab(name); return true, "Opened " .. name end
+        end
+        return false, "No tab called '" .. want .. "'"
+    elseif cmd == "combo" then
+        if not (n and n >= 1 and n <= 3 and n % 1 == 0) then return false, "Use: combo 1-3" end
+        slot = n; play(); return true, "Playing combo " .. n
+    elseif cmd == "test" then selfTest(arg == "live"); return true, "Testing"
+    elseif cmd == "report" then makeReport(); return true, "Report made"
+    elseif cmd == "scan" then return true, table.concat(scan(), " · ")
+    elseif cmd == "simple" then
+        if arg ~= "on" and arg ~= "off" then return false, "Use: simple on/off" end
+        data.simple = arg == "on"; save(); applySimple(); return true, "Simple mode " .. arg
+    end
+    return false, "Unknown command, type help"
+end
+
+-- ── Owner window ──────────────────────────────────────────────
+win = Hub.kit.window({ name = "OwnerDeck", title = "👑 OWNER DECK", w = 460, h = 370,
+    pages = { "Test", "Report", "Clones", "Combos", "Console", "Watch", "Stats", "Setup" },
+    onStop = stopCombo,
+    foot = { { "🧪 Self-test", function() selfTest(false) end, PAL.pillSel },
+        { "📋 Copy report", function() makeReport() end, PAL.on } } })
+local outline = win.frame:FindFirstChildOfClass("UIStroke")
+if outline then outline.Color = GOLD end
+local P = win.pages
+
+local function rows(page, count, height)
+    local list = {}
+    for i = 1, count do list[i] = page.note("", height) end
+    return list
+end
+local function fill(list, values, empty)
+    for i, l in ipairs(list) do
+        local v = values[i] or (i == 1 and empty) or ""
+        l.Text = v
+        l.Parent.Visible = v ~= ""
+    end
+end
+
+P.Test.buttons({ { "Quick check", function() selfTest(false) end, PAL.pillSel },
+    { "Live test (1 block)", function() selfTest(true) end, PAL.on } })
+P.Test.note("Live test builds one block beside you, paints, resizes and deletes it.", 26)
+local testRows = rows(P.Test, 30, 26)
+P.Test.section("Journal (tap to mark)")
+local journalAdd = P.Test.grid(140, 26)
+local journalButtons = {}
+for i, name in ipairs(FEATURES) do
+    journalButtons[i] = journalAdd("", function()
+        data.journal[name] = ((data.journal[name] or 0) + 1) % 3; save(); refresh()
+    end)
+end
+
+P.Report.note("Copy this and paste it to Claude. It has no other players' names.", 26)
+P.Report.input("Add a note for the report (what happened)", "", addNote)
+P.Report.buttons({ { "📋 Build and copy", makeReport, PAL.on },
+    { "🧹 Clear notes", function() data.notes = {}; data.journal = {}; save(); refresh() end, PAL.off } })
+reportBox = P.Report.input("The report shows here", "", nil, 190, true)
+
+local countLabel = P.Clones.note("", 26)
+P.Clones.slider("Warn below", function() return data.warnAt end, function(v) data.warnAt = v; save() end, 1, 10, 1)
+P.Clones.buttons({ { "🔄 Refresh", refresh, PAL.pillSel } })
+local cloneRows = {}
+for i = 1, 10 do cloneRows[i] = P.Clones.buttons({ { "", function() visit(i) end } }, 30) end
+
+P.Combos.note("Record saves your ; chat commands with timing. Add hub actions with the buttons.", 26)
+P.Combos.cycle("Combo slot: ", { 1, 2, 3 }, function() return slot end, function(v) slot = v; lastAt = 0 end)
+P.Combos.toggle("Recording", function() return recording end, function(v) recording = v; lastAt = 0 end)
+local actionAdd = P.Combos.grid(104, 26)
+for _, a in ipairs(ACTIONS) do actionAdd("+ " .. a[1], function() addStep("action", a[2]) end) end
+P.Combos.buttons({ { "▶ Play", play, PAL.on }, { "⏹ Stop", stopCombo, PAL.off },
+    { "↶ Remove last", function() table.remove(steps()); save(); refresh() end } })
+P.Combos.toggle("Loop", function() return loop end, function(v) loop = v end)
+local stepRows = rows(P.Combos, 30, 16)
+
+local reply
+P.Console.note(HELP, 40)
+P.Console.input("Type a command, e.g. stash 3", "", function(str)
+    if not str:match("%S") then return end
+    local ok, ran, message = pcall(console, str)
+    local good = ok and ran
+    local text = ok and message or scrub(ran)
+    table.insert(history, 1, (good and "✅ " or "⚠️ ") .. str .. "  →  " .. tostring(text))
+    while #history > 6 do table.remove(history) end
+    refresh()
+end)
+reply = rows(P.Console, 6, 30)
+
+P.Watch.note("Logs what YOUR client sends when you use a tool. Turn on, use a tool, then copy the report.", 26)
+P.Watch.toggle("Watch my remotes", function() return watching end, setWatch)
+P.Watch.buttons({ { "🧹 Clear", function() table.clear(traffic); refresh() end, PAL.off } })
+local watchRows = rows(P.Watch, 25, 28)
+P.Watch.section("Errors and warnings")
+local errorRows = rows(P.Watch, 20, 28)
+
+local perfLabel = P.Stats.note("", 20)
+local graph = P.Stats.custom(56)
+local bars = {}
+for i = 1, 30 do
+    bars[i] = make("Frame", graph, { AnchorPoint = Vector2.new(0, 1), Position = UDim2.new((i - 1) / 30, 1, 1, 0),
+        Size = UDim2.new(1 / 30, -2, 0, 2), BackgroundColor3 = GOLD, BorderSizePixel = 0 })
+end
+P.Stats.buttons({ { "⚙️ Auto-tune stash speed", tune, PAL.on } })
+P.Stats.section("Game scan")
+local scanRows = rows(P.Stats, 5, 28)
+
+P.Setup.section("Simple mode (show only the tabs you pick)")
+P.Setup.toggle("Simple mode", function() return data.simple end, function(v) data.simple = v; save(); applySimple() end)
+local tabAdd = P.Setup.grid(104, 26)
+local tabButtons = {}
+for i, name in ipairs(TABS) do
+    tabButtons[i] = tabAdd(name, function() data.keep[name] = not data.keep[name] or nil; save(); applySimple(); refresh() end)
+end
+P.Setup.section("Settings backup")
+P.Setup.buttons({ { "💾 Back up", backupConfig }, { "♻️ Restore", restoreConfig } })
+P.Setup.buttons({ { "🔒 Log out", function() setOwner(false) end, PAL.off } })
+
+win.onRefresh(function()
+    local icons = { ok = "✅ ", warn = "⚠️ ", fail = "❌ " }
+    local tests = {}
+    for i, r in ipairs(results) do tests[i] = icons[r.state] .. r.name .. ": " .. r.detail end
+    fill(testRows, tests, "Not run yet.")
+    for i, b in ipairs(journalButtons) do b.Text = MARKS[data.journal[FEATURES[i]] or 0] .. " " .. FEATURES[i] end
+    local list = clones()
+    countLabel.Text = #list .. " clones" .. (#list < data.warnAt and "  ⚠️ below your warning" or "")
+    for i, b in ipairs(cloneRows) do
+        b.Visible = list[i] ~= nil
+        b.Parent.Visible = list[i] ~= nil
+        if list[i] then b.Text = "#" .. i .. "  " .. holds(list[i]) .. "  · tap to visit" end
+    end
+    local lines = {}
+    for i, s in ipairs(steps()) do
+        lines[i] = i .. ". +" .. s.wait .. "s  " .. (s.kind == "chat" and s.v or (ACTION[s.v] and ACTION[s.v][1] or s.v))
+    end
+    fill(stepRows, lines, "No steps yet.")
+    fill(reply, history, "")
+    fill(watchRows, traffic, "No calls logged yet.")
+    fill(errorRows, errors, "None caught.")
+    perfLabel.Text = "FPS " .. fps .. "  ·  Ping " .. ping() .. " ms  ·  Parts yours " ..
+        #(folder("Bricks", LPl.Name) and folder("Bricks", LPl.Name):GetChildren() or {})
+    for i, bar in ipairs(bars) do
+        bar.Size = UDim2.new(1 / 30, -2, 0, math.clamp((fpsHistory[i] or 0) / 60, 0, 1) * 52 + 2)
+    end
+    fill(scanRows, scan(), "")
+    for i, b in ipairs(tabButtons) do
+        local on = data.keep[TABS[i]] == true
+        b.Text = (on and "✔ " or "") .. TABS[i]
+        b.BackgroundColor3 = on and PAL.pillSel or PAL.pill
+    end
+end)
+
+-- ── Owner tab, sidebar button, login ──────────────────────────
+local page = Instance.new("Frame")
+page.Size = UDim2.new(1, 0, 0, 0); page.AutomaticSize = Enum.AutomaticSize.Y
+page.BackgroundTransparency = 1; page.BorderSizePixel = 0; page.Parent = Hub.owner
+local layout = Instance.new("UIListLayout"); layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 4); layout.Parent = page
+setPage(page); lo = 0
+mkSec("Owner Mode")
+mkInfoRow("Everything in the normal hub, plus the owner tools.")
+for _, item in ipairs({ { "🧪  Self-Test", "Test" }, { "📋  AI report", "Report" }, { "👥  Clone manager", "Clones" },
+    { "🎬  Combo recorder", "Combos" }, { "⌨️  Command console", "Console" }, { "📡  Traffic and errors", "Watch" },
+    { "📈  Performance and scan", "Stats" }, { "🧩  Simple mode and backup", "Setup" } }) do
+    mkBtn(item[1], function() openVaultDeck(item[2]) end)
+end
+mkBtn("🔒  Log out", function() setOwner(false) end)
+
+local loginButton = make("TextButton", Hub.settings, { Name = "OwnerLoginButton", LayoutOrder = 999,
+    Size = UDim2.new(1, 0, 0, 40), BackgroundColor3 = PAL.pill, Text = "👑  Owner login", TextColor3 = GOLD,
+    Font = Enum.Font.GothamBold, TextSize = 14, BorderSizePixel = 0 })
+make("UICorner", loginButton, { CornerRadius = UDim.new(0, 10) })
+make("UIStroke", loginButton, { Color = GOLD, Thickness = 1.5 })
+loginButton.MouseButton1Click:Connect(function() prompt(true) end)
+
+setOwner = function(on)
+    unlocked = on
+    local b = Hub.tabButton("Owner")
+    if b then b.Visible = on; b.TextColor3 = GOLD; b.Text = "👑 Owner" end
+    loginButton.Text = on and "👑  Open Owner Deck" or "👑  Owner login"
+    if not on then
+        recording, watching = false, false
+        stopCombo(); win.close(); Hub.selectTab("Home")
+    end
+    applySimple()
+end
+setOwner(false)
+
+task.spawn(function()                              -- ask once the intro has finished
+    task.wait(1)
+    while Lighting:FindFirstChild("TCOHubBlur") do task.wait(0.3) end
+    task.wait(0.6)
+    if Hub.gui.Parent and not unlocked and not dialog then prompt(false) end
+end)
+
+Hub.gui.Destroying:Connect(function()
+    playToken = playToken + 1; watching, unlocked = false, false
+    for _, c in ipairs(links) do c:Disconnect() end
+end)
+Hub.owner_api = { login = login, logout = function() setOwner(false) end, prompt = prompt, open = openVaultDeck,
+    unlocked = function() return unlocked end, selfTest = selfTest, report = makeReport, console = console, tune = tune }
 end)()
 -- ── Cleanup / F9 ─────────────────────────────────────────────
 SG.Destroying:Connect(function()
