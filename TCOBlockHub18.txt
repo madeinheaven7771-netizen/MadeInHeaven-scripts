@@ -1,4 +1,4 @@
--- TCO BLOCK HUB  v2.9  OWNER MODE
+-- TCO BLOCK HUB  v3.0  CREATOR STUDIO
 -- Owner and creator: Tramposo (Roblox: A_tramposo)
 -- The Chosen One by TomazDev. Everything that destroys or moves blocks works on YOUR blocks only.
 -- ============================================================
@@ -1691,7 +1691,7 @@ make("Frame", { Position = UDim2.new(0, 12, 1, -1), Size = UDim2.new(1, -24, 0, 
     BorderSizePixel = 0, Parent = topBar })
 
 local versionChip = make("TextLabel", { Position = UDim2.fromOffset(200, 15), Size = UDim2.fromOffset(40, 18),
-    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v2.9", TextColor3 = Theme.Text,
+    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v3.0", TextColor3 = Theme.Text,
     TextSize = 11, Font = Enum.Font.GothamBold, Parent = topBar }, { corner(9) })
 CollectionService:AddTag(versionChip, "TCOHubVersion")
 
@@ -1873,7 +1873,7 @@ local function playIntro()
     end
     tween(shine, 1.4, { Offset = Vector2.new(1, 0) }, Enum.EasingStyle.Sine)
     local badge = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(220, 190),
-        Size = UDim2.fromOffset(262, 22), Text = "v2.9 OWNER MODE  ·  by Tramposo", TextTransparency = 1,
+        Size = UDim2.fromOffset(262, 22), Text = "v3.0 CREATOR STUDIO  ·  by Tramposo", TextTransparency = 1,
         BackgroundColor3 = Theme.Royal, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center,
         Font = Enum.Font.GothamBold, TextSize = 11, Parent = stage })
     corner(11).Parent = badge
@@ -2002,6 +2002,7 @@ local home = createTab("Home")
 local antiPage = createTab("Anti Grief")
 local padsPage = createTab("Pads")
 local buildPage = createTab("Build")
+local creatorPage = createTab("Creator")
 local toolsPage = createTab("Tools")
 local stashPage = createTab("Stash")
 local unanchorPage = createTab("Unanchor")
@@ -2079,8 +2080,8 @@ gui.Destroying:Connect(function()
 end)
 
 return { gui = gui, window = window, pages = { antiPage, padsPage, buildPage, home, stashPage, unanchorPage, weldingPage, magePage,
-        backupPage, destructionPage, updatesPage, creditsPage, ownerPage }, tools = toolsPage,
-    owner = ownerPage, tabButton = function(n) return tabs[n] and tabs[n].button end,
+        backupPage, destructionPage, updatesPage, creditsPage, creatorPage, ownerPage }, tools = toolsPage,
+    creator = creatorPage, owner = ownerPage, tabButton = function(n) return tabs[n] and tabs[n].button end,
     home = home, stash = stashPage, welding = weldingPage, mage = magePage, updates = updatesPage, credits = creditsPage, selectTab = selectTab,
     unanchor = unanchorPage, backup = backupPage, destruction = destructionPage, settings = settings, style = Style, theme = Theme, restyle = restyle, replayOpen = replayOpen, toggle = toggle, boot = boot,
     onHide = function(fn) table.insert(tabChanged, fn) end }
@@ -10155,7 +10156,7 @@ end)()
 ;(function()
 if not (Hub.kit and Hub.home) then return end
 local make, button = Hub.kit.make, Hub.kit.button
-local VERSION = "2.9"
+local VERSION = "3.0"
 local OWNER_NAME, OWNER_USER = "Tramposo", "A_tramposo"
 local FAV_FILE = "TCOFavourites.json"
 
@@ -10176,6 +10177,7 @@ end
 
 -- ══ Stop everything ═══════════════════════════════════════════
 local function panic()
+    if Hub.creator_api then pcall(Hub.creator_api.halt) end
     if Hub.stash_api then pcall(Hub.stash_api.halt) end
     if Hub.spells and Hub.spells.halt then pcall(Hub.spells.halt) end
     if Hub.forge and Hub.forge.halt then pcall(Hub.forge.halt) end
@@ -10200,6 +10202,7 @@ local function index()
     add("⚠️ Trap pads", "Pads", "trap slot button block enlighten admin command", goTo("Pads"))
     add("🏗 Build save and load", "Build", "auto build order fast mode progress preview offset", goTo("Build"))
     add("✋ Move tool and Copy tool", "Tools", "motool move copy duplicate", goTo("Tools"))
+    add("🎨 Creator Studio", "Creator", "photo image pixel art json draw canvas words shapes 3d build order", function() Hub.creator_api.open("Import") end)
     add("👑 Owner login", "Settings", "owner password self test report", function() Hub.owner_api.prompt(true) end)
     add("💎 Stash Vault", "Stash", "stash bucket gear enlighten clone vault loadout restock", function() Hub.stash_api.open("Stash") end)
     add("💾 Backup, restore, undo", "Backup", "protect damage log restore quick bar undo vault", goTo("Backup"))
@@ -10413,6 +10416,9 @@ end)
 
 -- ══ Updates ═══════════════════════════════════════════════════
 local LOG = {
+    { "3.0", "Creator Studio", {
+        "Photo to blocks with the converter page (14 styles), pixel canvas, big words, 3D shapes",
+        "Recolor, mirror, scale, mini blocks, 12 build orders, hologram, library, capture, undo" } },
     { "2.9", "Owner Mode", {
         "Password login with a gold Owner tab",
         "Self-test, AI report, clone manager, combo recorder, console and more" } },
@@ -10518,6 +10524,825 @@ Hub.search = function(query) searchBox.Text = query or ""; refresh(); return res
 end)()
 
 -- ══════════════════════════════════════════════════════════════
+--  CREATOR STUDIO — import converter JSON, draw, write, make 3D
+--  shapes, recolor, pick the build order, preview and build.
+--  Places only your own blocks, away from other people's builds.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+if not (Hub.kit and Hub.creator) then return end
+local CollectionService = game:GetService("CollectionService")
+local PlayersSvc = game:GetService("Players")
+local Http = game:GetService("HttpService")
+local World = game:GetService("Workspace")
+local LPl = PlayersSvc.LocalPlayer
+local V3 = Vector3.new
+local make = Hub.kit.make
+
+local CONVERTER = "https://claude.ai/artifact/1KiEWEaLaJpY8mPh5GHnjs"
+local FILE, DESIGN_FILE = "TCOCreator.json", "TCODesign.json"
+local FREE_LIMIT, OWNER_LIMIT, READ_LIMIT = 1500, 4000, 6000
+
+local opt = { facing = 1, mirror = false, flat = false, scale = 1, hollow = false, mini = false, merge = false,
+    look = 1, material = 1, order = 1, fast = true, skip = true, dx = 0, dy = 0, dz = 0 }
+local library = {}
+pcall(function()
+    local saved = Http:JSONDecode(readfile(FILE))
+    if type(saved.library) == "table" then library = saved.library end
+    for k, v in pairs(saved.opt or {}) do if type(v) == type(opt[k]) then opt[k] = v end end
+end)
+local function save() pcall(function() writefile(FILE, Http:JSONEncode({ library = library, opt = opt })) end) end
+
+local design = nil                  -- { name, pal = { {hex, mat} }, cells = { {x, y, z, p} } }
+local anchor, ghosts, placed = nil, {}, {}
+local priority, pasted, removing, animating = {}, "", false, 0
+local win
+local function refresh() if win and win.frame.Visible then win.refresh() end end
+local function status(str, fraction) if win then win.status(str, fraction) end end
+local function limit()
+    return (Hub.owner_api and Hub.owner_api.unlocked()) and OWNER_LIMIT or FREE_LIMIT
+end
+
+local function hexColor(hex)
+    return Color3.fromRGB(tonumber(hex:sub(1, 2), 16) or 255, tonumber(hex:sub(3, 4), 16) or 255,
+        tonumber(hex:sub(5, 6), 16) or 255)
+end
+local function toHex(c)
+    return string.format("%02x%02x%02x", math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5))
+end
+
+-- ── Designs ───────────────────────────────────────────────────
+local function newDesign(name)
+    local d = { name = name, pal = {}, cells = {} }
+    local colors, taken = {}, {}
+    function d.color(hex, mat)
+        local key = hex .. (mat or "smooth")
+        if not colors[key] then
+            table.insert(d.pal, { hex, mat or "smooth" })
+            colors[key] = #d.pal
+        end
+        return colors[key]
+    end
+    function d.put(x, y, z, p)
+        local key = x .. "," .. y .. "," .. z
+        local at = taken[key]
+        if at then d.cells[at][4] = p
+        elseif #d.cells < READ_LIMIT then
+            table.insert(d.cells, { x, y, z, p })
+            taken[key] = #d.cells
+        end
+    end
+    return d
+end
+local function normalise(d)
+    local lx, ly, lz = math.huge, math.huge, math.huge
+    for _, c in ipairs(d.cells) do lx, ly, lz = math.min(lx, c[1]), math.min(ly, c[2]), math.min(lz, c[3]) end
+    for _, c in ipairs(d.cells) do c[1], c[2], c[3] = c[1] - lx, c[2] - ly, c[3] - lz end
+    return d
+end
+local function sizeOf(cells)
+    local mx, my, mz = 0, 0, 0
+    for _, c in ipairs(cells) do mx, my, mz = math.max(mx, c[1] + 1), math.max(my, c[2] + 1), math.max(mz, c[3] + 1) end
+    return mx, my, mz
+end
+
+local function decode(text)
+    local ok, raw = pcall(function() return Http:JSONDecode(text) end)
+    if not ok or type(raw) ~= "table" then return nil, "not complete JSON yet" end
+    if raw.tco ~= 1 or type(raw.pal) ~= "table" or type(raw.runs) ~= "string" then return nil, "this is not converter JSON" end
+    local d = newDesign(tostring(raw.name or "Import"):sub(1, 24))
+    local map = {}
+    for i, entry in ipairs(raw.pal) do
+        if type(entry) ~= "table" or type(entry[1]) ~= "string" then return nil, "bad colour list" end
+        local mat = type(entry[2]) == "string" and swappedmaterials[entry[2]] and entry[2] or "smooth"
+        map[i] = d.color(entry[1]:sub(1, 6), mat)
+    end
+    for run in raw.runs:gmatch("[^;]+") do
+        local x, y, z, n, p = run:match("^(%d+),(%d+),(%d+),(%d+),(%d+)$")
+        x, y, z, n, p = tonumber(x), tonumber(y), tonumber(z), tonumber(n), tonumber(p)
+        if not (x and map[p]) or x > 512 or y > 512 or z > 512 or n > 256 then return nil, "bad block data" end
+        for i = 0, n - 1 do d.put(x + i, y, z, map[p]) end
+    end
+    if #d.cells == 0 then return nil, "the design is empty" end
+    return normalise(d)
+end
+local function encode(d)
+    local sorted = table.clone(d.cells)
+    table.sort(sorted, function(a, b)
+        if a[2] ~= b[2] then return a[2] < b[2] end
+        if a[3] ~= b[3] then return a[3] < b[3] end
+        return a[1] < b[1]
+    end)
+    local runs, last = {}, nil
+    for _, c in ipairs(sorted) do
+        if last and last[2] == c[2] and last[3] == c[3] and last[5] == c[4] and last[1] + last[4] == c[1] then
+            last[4] = last[4] + 1
+        else
+            last = { c[1], c[2], c[3], 1, c[4] }
+            table.insert(runs, last)
+        end
+    end
+    local parts = {}
+    for i, r in ipairs(runs) do parts[i] = table.concat(r, ",") end
+    return Http:JSONEncode({ tco = 1, name = d.name, pal = d.pal, runs = table.concat(parts, ";") })
+end
+
+-- ── Recolor and transforms (never change the saved design) ───
+local LOOKS = { "Original", "Mono", "Sepia", "Invert", "Blackout", "Rainbow", "Sunset", "Ocean" }
+local MATERIALS = { "keep", "smooth", "neon", "plastic", "wood", "glass", "marble", "metal", "bricks", "ice" }
+local function recolor(hex, height)
+    local c, look = hexColor(hex), LOOKS[opt.look]
+    local grey = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+    if look == "Mono" then return Color3.new(grey, grey, grey)
+    elseif look == "Sepia" then return Color3.new(math.min(1, grey * 1.1 + 0.06), grey * 0.87, grey * 0.62)
+    elseif look == "Invert" then return Color3.new(1 - c.R, 1 - c.G, 1 - c.B)
+    elseif look == "Blackout" then return Color3.new(grey * 0.2, grey * 0.2, grey * 0.22)
+    elseif look == "Rainbow" then return Color3.fromHSV(height * 0.85, 0.8, 0.95)
+    elseif look == "Sunset" then return Color3.fromRGB(70, 20, 110):Lerp(Color3.fromRGB(255, 160, 50), height)
+    elseif look == "Ocean" then return Color3.fromRGB(5, 25, 90):Lerp(Color3.fromRGB(120, 240, 255), height) end
+    return c
+end
+
+local function arranged()
+    if not design then return {} end
+    local _, high = sizeOf(design.cells)
+    local wide = sizeOf(design.cells)
+    local out, have = {}, {}
+    local k = opt.scale
+    for _, c in ipairs(design.cells) do
+        local x = opt.mirror and (wide - 1 - c[1]) or c[1]
+        local y, z = c[2], c[3]
+        if opt.flat then y, z = z, y end
+        local tint = high > 1 and c[2] / (high - 1) or 0
+        for i = 0, k - 1 do for j = 0, k - 1 do for l = 0, k - 1 do
+            if #out < READ_LIMIT then
+                local cell = { x * k + i, y * k + j, z * k + l, c[4], tint }
+                have[cell[1] .. "," .. cell[2] .. "," .. cell[3]] = true
+                table.insert(out, cell)
+            end
+        end end end
+    end
+    if opt.hollow then
+        local kept = {}
+        for _, c in ipairs(out) do
+            local x, y, z = c[1], c[2], c[3]
+            local buried = have[(x + 1) .. "," .. y .. "," .. z] and have[(x - 1) .. "," .. y .. "," .. z]
+                and have[x .. "," .. (y + 1) .. "," .. z] and have[x .. "," .. (y - 1) .. "," .. z]
+                and have[x .. "," .. y .. "," .. (z + 1)] and have[x .. "," .. y .. "," .. (z - 1)]
+            if not buried then table.insert(kept, c) end
+        end
+        out = kept
+    end
+    return out
+end
+
+-- ── Where it goes ─────────────────────────────────────────────
+local FACINGS = { "Where I look", "North", "East", "South", "West" }
+local CARDINAL = { V3(0, 0, -1), V3(1, 0, 0), V3(0, 0, 1), V3(-1, 0, 0) }
+local function rootPart() return LPl.Character and LPl.Character:FindFirstChild("HumanoidRootPart") end
+local function forwardVector()
+    if opt.facing > 1 then return CARDINAL[opt.facing - 1] end
+    local root = rootPart()
+    local look = root and root.CFrame.LookVector or CARDINAL[1]
+    if math.abs(look.X) > math.abs(look.Z) then return V3(look.X > 0 and 1 or -1, 0, 0) end
+    return V3(0, 0, look.Z > 0 and 1 or -1)
+end
+local function snap(v) return math.floor(v / 4) * 4 + 2 end
+local function setAnchor()
+    local root = rootPart()
+    if not root then return false end
+    local f = forwardVector()
+    local right = V3(-f.Z, 0, f.X)
+    local unit = opt.mini and 1 or 4
+    local wide = design and sizeOf(arranged()) or 8
+    local at = root.Position + f * 16 - right * (wide * unit / 2)
+    local y = root.Position.Y - 3 + 2
+    anchor = { origin = V3(snap(at.X), snap(y), snap(at.Z)), forward = f, right = right }
+    return true
+end
+local function worldOf(x, y, z, unit)
+    local nudge = V3(opt.dx * 4, opt.dy * 4, opt.dz * 4)
+    return anchor.origin + nudge + anchor.right * (x * unit) + V3(0, y * unit, 0) + anchor.forward * (z * unit)
+end
+
+-- ── Build order ───────────────────────────────────────────────
+local ORDERS = { "Bottom to top", "Top to bottom", "Left to right", "Right to left", "Front to back",
+    "Back to front", "Center out", "Outside in", "Spiral", "By color", "Random", "Smart path" }
+-- boxes: runs of one color (longer than one block only when Merge is on)
+local function boxes()
+    local cells = arranged()
+    table.sort(cells, function(a, b)
+        if a[2] ~= b[2] then return a[2] < b[2] end
+        if a[3] ~= b[3] then return a[3] < b[3] end
+        return a[1] < b[1]
+    end)
+    local out, last = {}, nil
+    for _, c in ipairs(cells) do
+        local mergeable = opt.merge and opt.look < 6
+        if mergeable and last and last.y == c[2] and last.z == c[3] and last.p == c[4] and last.x + last.n == c[1]
+            and last.n < 4 then
+            last.n = last.n + 1
+        else
+            last = { x = c[1], y = c[2], z = c[3], n = 1, p = c[4], tint = c[5] }
+            table.insert(out, last)
+        end
+    end
+    return out
+end
+local function ordered(list)
+    local mx, my, mz = 0, 0, 0
+    for _, b in ipairs(list) do mx, my, mz = math.max(mx, b.x + b.n), math.max(my, b.y + 1), math.max(mz, b.z + 1) end
+    local cx, cy, cz = (mx - 1) / 2, (my - 1) / 2, (mz - 1) / 2
+    local name = ORDERS[opt.order]
+    local random = Random.new(7)
+    for i, b in ipairs(list) do
+        local x = b.x + (b.n - 1) / 2
+        local dist = math.sqrt((x - cx) ^ 2 + (b.y - cy) ^ 2 + (b.z - cz) ^ 2)
+        local key = b.y * 1e6 + b.z * 1e3 + b.x
+        if name == "Top to bottom" then key = -b.y * 1e6 + b.z * 1e3 + b.x
+        elseif name == "Left to right" then key = x * 1e6 + b.y * 1e3 + b.z
+        elseif name == "Right to left" then key = -x * 1e6 + b.y * 1e3 + b.z
+        elseif name == "Front to back" then key = b.z * 1e6 + b.y * 1e3 + b.x
+        elseif name == "Back to front" then key = -b.z * 1e6 + b.y * 1e3 + b.x
+        elseif name == "Center out" then key = dist * 1e6 + i
+        elseif name == "Outside in" then key = -dist * 1e6 + i
+        elseif name == "Spiral" then key = math.floor(math.max(math.abs(x - cx), math.abs(b.y - cy))) * 1e6
+                + math.atan2(b.y - cy, x - cx) * 1e3 + b.z
+        elseif name == "By color" then key = b.p * 1e9 + key
+        elseif name == "Random" then key = random:NextNumber() end
+        -- colors you tapped on the Order page always go first
+        local first = table.find(priority, b.p)
+        b.key = key - (first and (100 - first) * 1e12 or 0)
+    end
+    table.sort(list, function(a, b) if a.key ~= b.key then return a.key < b.key end return a.p < b.p end)
+    return list
+end
+
+local function describe(box)
+    local unit = opt.mini and 1 or 4
+    local entry = design.pal[box.p]
+    local mat = MATERIALS[opt.material] ~= "keep" and MATERIALS[opt.material] or entry[2]
+    local color = recolor(entry[1], box.tint)
+    local first = worldOf(box.x, box.y, box.z, unit)
+    local lastOne = worldOf(box.x + box.n - 1, box.y, box.z, unit)
+    local center = (first + lastOne) * 0.5
+    local size = (opt.mini or box.n > 1) and V3(
+        unit + math.abs(lastOne.X - first.X), unit, unit + math.abs(lastOne.Z - first.Z)) or nil
+    return center, size, color, mat
+end
+
+local function crowded(bricks, others, center, size)
+    for _, b in ipairs(bricks) do
+        local d, h = b.Position - center, (b.Size + size) / 2
+        if math.abs(d.X) < h.X + 6 and math.abs(d.Y) < h.Y + 6 and math.abs(d.Z) < h.Z + 6 then return true end
+    end
+    for _, p in ipairs(others) do
+        if (p - center).Magnitude < 10 + math.max(size.X, size.Z) / 2 then return true end
+    end
+    return false
+end
+local function neighbours()
+    local bricks, others = {}, {}
+    local folder = World:FindFirstChild("Bricks")
+    for _, f in ipairs(folder and folder:GetChildren() or {}) do
+        if f.Name ~= LPl.Name then
+            for _, b in ipairs(f:GetChildren()) do if b:IsA("BasePart") then table.insert(bricks, b) end end
+        end
+    end
+    for _, p in ipairs(PlayersSvc:GetPlayers()) do
+        local r = p ~= LPl and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+        if r then table.insert(others, r.Position) end
+    end
+    return bricks, others
+end
+
+-- ── Hologram (only you see it) ────────────────────────────────
+local function clearGhosts()
+    animating = animating + 1
+    for _, g in ipairs(ghosts) do g:Destroy() end
+    table.clear(ghosts)
+end
+local function preview(animate)
+    if not design then showPopup("⚠️  Load or make a design first"); return false end
+    if not anchor and not setAnchor() then showPopup("⚠️  No character"); return false end
+    clearGhosts()
+    local list = ordered(boxes())
+    local unit = opt.mini and 1 or 4
+    for i, box in ipairs(list) do
+        if i > 1500 then break end
+        local center, size, color = describe(box)
+        local p = Instance.new("Part")
+        p.Name = "TCOCreatorGhost"; p.Anchored = true; p.CanCollide = false; p.CanQuery = false
+        p.Material = Enum.Material.Neon; p.Transparency = animate and 1 or 0.55; p.Color = color
+        p.Size = (size or V3(unit, unit, unit)) * 0.92; p.CFrame = CFrame.new(center)
+        p:SetAttribute("Order", i)
+        CollectionService:AddTag(p, "TCOCreatorGhost")
+        p.Parent = World
+        ghosts[i] = p
+    end
+    if animate then
+        local mine = animating
+        task.spawn(function()
+            local step = math.max(1, math.ceil(#ghosts / 120))
+            for i = 1, #ghosts, step do
+                if animating ~= mine then return end
+                for j = i, math.min(#ghosts, i + step - 1) do ghosts[j].Transparency = 0.45 end
+                status("Playing build order", i / #ghosts)
+                task.wait(0.05)
+            end
+            status("That is the order it will build in", 1)
+        end)
+    end
+    status(#list .. " blocks previewed", 1)
+    return true
+end
+
+-- ── Build, stop, undo ─────────────────────────────────────────
+local function stop()
+    animating = animating + 1
+    removing = false
+    if Builder.running then BUILD_STOP = true end
+    status("Stopped")
+end
+local function build()
+    if not design then showPopup("⚠️  Load or make a design first"); return end
+    if Builder.running or removing then showPopup("⚠️  Something is already running"); return end
+    if not anchor and not setAnchor() then showPopup("⚠️  No character"); return end
+    local list = ordered(boxes())
+    if #list > limit() then
+        showPopup("⚠️  " .. #list .. " blocks, your limit is " .. limit()); status("Too big, lower the scale", 0); return
+    end
+    local bricks, others = neighbours()
+    -- only compare against blocks that are anywhere near this design
+    local middle, reach = describe(list[1]), 0
+    for _, b in ipairs(list) do reach = math.max(reach, ((describe(b)) - middle).Magnitude) end
+    local near = {}
+    for _, b in ipairs(bricks) do
+        if (b.Position - middle).Magnitude <= reach + b.Size.Magnitude + 24 then table.insert(near, b) end
+    end
+    bricks = near
+    local jobs, skipped = {}, 0
+    for _, box in ipairs(list) do
+        local center, size, color, mat = describe(box)
+        local real = size or V3(4, 4, 4)
+        if crowded(bricks, others, center, real) then
+            skipped = skipped + 1
+        else
+            local at = size and (center - size / 2 + V3(0.5, 0.5, 0.5)) or center
+            table.insert(jobs, Builder.toJob({ p = { at.X, at.Y, at.Z }, s = size and { size.X, size.Y, size.Z } or nil,
+                c = { math.floor(color.R * 255 + 0.5), math.floor(color.G * 255 + 0.5), math.floor(color.B * 255 + 0.5) },
+                m = mat, a = true, cc = true }, V3(0, 0, 0)))
+        end
+    end
+    if #jobs == 0 then showPopup("⚠️  Too close to other people's builds, move away"); return end
+    if skipped > 0 then showPopup("⏭  Skipping " .. skipped .. " spots near other people") end
+    clearGhosts()
+    placed = jobs
+    BUILD_STOP = false
+    local mode = ORDERS[opt.order] == "Smart path" and "path" or "original"
+    Builder.run(design.name, mode == "path" and Builder.order(jobs, "path") or jobs, mode,
+        { fast = opt.fast, skip = opt.skip })
+    task.spawn(function()
+        task.wait(0.3)
+        while Builder.running do
+            local S = Builder.state
+            status(S.phase .. "  " .. S.done .. "/" .. S.total, S.total > 0 and S.done / S.total or 0)
+            task.wait(0.25)
+        end
+        status("Done: " .. Builder.state.done .. " built, " .. Builder.state.failed .. " failed", 1)
+    end)
+end
+-- deletes only the blocks the last Creator build placed
+local function undo()
+    if Builder.running or removing then showPopup("⚠️  Stop the build first"); return end
+    local folder = World:FindFirstChild("Bricks") and World.Bricks:FindFirstChild(LPl.Name)
+    local targets = {}
+    for _, j in ipairs(placed) do
+        if j.block and folder and j.block.Parent == folder then table.insert(targets, j.block) end
+    end
+    if #targets == 0 then showPopup("⚠️  Nothing from the last build to remove"); return end
+    local backpack = LPl:FindFirstChild("Backpack")
+    local tool = (LPl.Character and LPl.Character:FindFirstChild("Delete")) or (backpack and backpack:FindFirstChild("Delete"))
+    if not tool then showPopup("⚠️  You need the Delete tool"); return end
+    removing = true
+    task.spawn(function()
+        local gone = 0
+        for i, block in ipairs(targets) do
+            local root = rootPart()
+            if not (removing and root) then break end
+            tool.Parent = LPl.Character
+            if (root.Position - block.Position).Magnitude > 24 then root.CFrame = CFrame.new(block.Position + V3(0, 8, 0)) end
+            local event = tool:FindFirstChild("origevent")
+            if event then task.spawn(function() event:Invoke(block, root.Position) end)
+            else tool.Script.Event:FireServer(block, root.Position) end
+            local start = os.clock()
+            while block.Parent and os.clock() - start < 1.5 do task.wait() end
+            if not block.Parent then gone = gone + 1 end
+            status("Removing " .. i .. "/" .. #targets, i / #targets)
+        end
+        removing = false
+        if backpack then tool.Parent = backpack end
+        showPopup("↩  Removed " .. gone .. " blocks")
+    end)
+end
+
+local function use(d, message)
+    design, anchor, priority = d, nil, {}
+    clearGhosts()
+    showPopup("🎨  " .. (message or (d.name .. " loaded")) .. " · " .. #d.cells .. " blocks")
+    refresh()
+end
+
+-- ── Import ────────────────────────────────────────────────────
+local function feed(chunk)
+    if not chunk:match("%S") then return end
+    local first = chunk:match('^%s*{%s*"tco"')
+    pasted = first and chunk or (pasted .. chunk)
+    if #pasted > 400000 then pasted = ""; showPopup("⚠️  That is too much text"); return end
+    local d, why = decode((pasted:gsub("^%s+", ""):gsub("%s+$", "")))
+    if d then pasted = ""; use(d)
+    else
+        status(why == "not complete JSON yet" and ("Got " .. #pasted .. " characters, paste the next part") or why, 0)
+        if why ~= "not complete JSON yet" then pasted = "" end
+        refresh()
+    end
+end
+
+-- ── Words and shapes ──────────────────────────────────────────
+local FONT = {
+    A = "01110100011000111111100011000110001", B = "11110100011000111110100011000111110",
+    C = "01111100001000010000100001000001111", D = "11110100011000110001100011000111110",
+    E = "11111100001000011110100001000011111", F = "11111100001000011110100001000010000",
+    G = "01111100001000010011100011000101111", H = "10001100011000111111100011000110001",
+    I = "11111001000010000100001000010011111", J = "00111000100001000010000101001001100",
+    K = "10001100101010011000101001001010001", L = "10000100001000010000100001000011111",
+    M = "10001110111010110101100011000110001", N = "10001110011010110011100011000110001",
+    O = "01110100011000110001100011000101110", P = "11110100011000111110100001000010000",
+    Q = "01110100011000110001101011001001101", R = "11110100011000111110101001001010001",
+    S = "01111100001000001110000010000111110", T = "11111001000010000100001000010000100",
+    U = "10001100011000110001100011000101110", V = "10001100011000110001100010101000100",
+    W = "10001100011000110101101011010101010", X = "10001100010101000100010101000110001",
+    Y = "10001100010101000100001000010000100", Z = "11111000010001000100010001000011111",
+    ["0"] = "01110100011001110101110011000101110", ["1"] = "00100011000010000100001000010001110",
+    ["2"] = "01110100010000100010001000100011111", ["3"] = "11110000010000101110000010000111110",
+    ["4"] = "00010001100101010010111110001000010", ["5"] = "11111100001111000001000011000101110",
+    ["6"] = "00110010001000011110100011000101110", ["7"] = "11111000010001000100010000100001000",
+    ["8"] = "01110100011000101110100011000101110", ["9"] = "01110100011000101111000010001001100",
+    ["!"] = "00100001000010000100001000000000100", ["?"] = "01110100010000100010001000000000100",
+}
+local COLORS = { "3056ff", "5a91ff", "bed7ff", "ffffff", "14141c", "ff4646", "ff9f28", "ffe63c", "46dc6e", "a05aff", "ff5ac8", "8a5a32" }
+local ink, wordStyle = 1, 1
+local WORD_STYLES = { "Wall", "Floor", "Thick", "Neon", "Rainbow" }
+local function writeWords(text)
+    text = text:upper():gsub("[^A-Z0-9!? ]", ""):sub(1, 16)
+    if not text:match("%S") then return end
+    local d, style = newDesign(text), WORD_STYLES[wordStyle]
+    local rainbow = { "ff4646", "ff9f28", "ffe63c", "46dc6e", "5a91ff", "a05aff" }
+    for n = 1, #text do
+        local glyph = FONT[text:sub(n, n)]
+        if glyph then
+            local p = d.color(style == "Rainbow" and rainbow[(n - 1) % #rainbow + 1] or COLORS[ink],
+                style == "Neon" and "neon" or "smooth")
+            for i = 0, 34 do
+                if glyph:sub(i + 1, i + 1) == "1" then
+                    local x, y = (n - 1) * 6 + i % 5, 6 - math.floor(i / 5)
+                    if style == "Floor" then d.put(x, 0, y, p)
+                    else for z = 0, style == "Thick" and 2 or 0 do d.put(x, y, z, p) end end
+                end
+            end
+        end
+    end
+    if #d.cells > 0 then use(normalise(d), "Words ready") end
+end
+
+local SHAPES = { "Cube frame", "Box", "Sphere", "Dome", "Pyramid", "Tower", "Ring", "Stairs", "Spiral stairs",
+    "Heart", "Donut", "Arch" }
+local size, gradient = 8, false
+local function makeShape(name)
+    local d = newDesign(name)
+    local solid = d.color(COLORS[ink], "smooth")
+    local n, r = size, (size - 1) / 2
+    local function put(x, y, z)
+        local p = solid
+        if gradient then
+            local t = math.clamp(y / math.max(1, n - 1), 0, 1)
+            p = d.color(toHex(hexColor(COLORS[ink]):Lerp(Color3.fromRGB(255, 255, 255), math.floor(t * 6) / 8)), "smooth")
+        end
+        d.put(x, y, z, p)
+    end
+    if name == "Ring" then
+        for i = 0, n * 8 do
+            local a = i / (n * 8) * math.pi * 2
+            put(math.floor(r + math.cos(a) * r + 0.5), math.floor(r + math.sin(a) * r + 0.5), 0)
+        end
+    elseif name == "Stairs" then
+        for i = 0, n - 1 do for w = 0, 2 do put(w, i, i) end end
+    elseif name == "Spiral stairs" then
+        for i = 0, n * 3 - 1 do
+            local a = i * math.pi / 6
+            for reach = 1, 3 do put(math.floor(math.cos(a) * reach + 3.5), i, math.floor(math.sin(a) * reach + 3.5)) end
+            put(3, i, 3)
+        end
+    elseif name == "Heart" then
+        for x = 0, n - 1 do for y = 0, n - 1 do
+            local u, v = (x - r) / r * 1.25, (y - r) / r * 1.25 + 0.15
+            if (u * u + v * v - 1) ^ 3 - u * u * v * v * v <= 0 then put(x, y, 0) end
+        end end
+    elseif name == "Arch" then
+        for x = 0, n - 1 do for y = 0, n - 1 do
+            local d2 = math.sqrt((x - r) ^ 2 + (y * 0.6) ^ 2)
+            if d2 >= r * 0.65 and d2 <= r + 0.4 then put(x, y, 0); put(x, y, 1) end
+        end end
+    else
+        local high = name == "Tower" and n * 2 or n
+        for x = 0, n - 1 do for y = 0, high - 1 do for z = 0, n - 1 do
+            local on = false
+            if name == "Cube frame" then
+                local e = 0
+                if x == 0 or x == n - 1 then e = e + 1 end
+                if y == 0 or y == n - 1 then e = e + 1 end
+                if z == 0 or z == n - 1 then e = e + 1 end
+                on = e >= 2
+            elseif name == "Box" then
+                on = x == 0 or y == 0 or z == 0 or x == n - 1 or y == n - 1 or z == n - 1
+            elseif name == "Sphere" or name == "Dome" then
+                local dy = name == "Dome" and (y / 2) or (y - r)
+                local dist = math.sqrt((x - r) ^ 2 + dy * dy + (z - r) ^ 2)
+                on = dist <= r + 0.3 and dist > r - 0.75 and (name == "Sphere" or y <= math.ceil(r * 2))
+            elseif name == "Pyramid" then
+                on = y <= math.floor(r) and x >= y and z >= y and x <= n - 1 - y and z <= n - 1 - y
+                    and (x == y or z == y or x == n - 1 - y or z == n - 1 - y)
+            elseif name == "Tower" then
+                local dist = math.sqrt((x - r) ^ 2 + (z - r) ^ 2)
+                on = (dist <= r + 0.3 and dist > r - 0.8) or (y == 0 and dist <= r)
+                if y == high - 1 then on = dist <= r + 0.3 and dist > r - 0.8 and (x + z) % 2 == 0 end
+            elseif name == "Donut" then
+                local ring, tube = r * 0.68, math.max(1, r * 0.3)
+                local flat = math.sqrt((x - r) ^ 2 + (z - r) ^ 2) - ring
+                local dy = y - tube
+                on = math.sqrt(flat * flat + dy * dy) <= tube
+            end
+            if on then put(x, y, z) end
+        end end end
+    end
+    if #d.cells > 0 then use(normalise(d), name .. " ready") end
+end
+
+-- ── Capture your own build ────────────────────────────────────
+local function capture(radius)
+    local root = rootPart()
+    local folder = World:FindFirstChild("Bricks") and World.Bricks:FindFirstChild(LPl.Name)
+    if not (root and folder) then showPopup("⚠️  You have no blocks to capture"); return end
+    local found, skipped = {}, 0
+    for _, b in ipairs(folder:GetChildren()) do
+        if b:IsA("BasePart") and (b.Position - root.Position).Magnitude <= radius then
+            if (b.Size - V3(4, 4, 4)).Magnitude < 0.1 then table.insert(found, b) else skipped = skipped + 1 end
+        end
+    end
+    if #found == 0 then showPopup("⚠️  No normal blocks in range"); return end
+    local lo = found[1].Position
+    for _, b in ipairs(found) do
+        lo = V3(math.min(lo.X, b.Position.X), math.min(lo.Y, b.Position.Y), math.min(lo.Z, b.Position.Z))
+    end
+    local d = newDesign("My capture")
+    for _, b in ipairs(found) do
+        local rel = (b.Position - lo) / 4
+        d.put(math.floor(rel.X + 0.5), math.floor(rel.Y + 0.5), math.floor(rel.Z + 0.5),
+            d.color(toHex(b.Color), materials[b.Material] or "smooth"))
+    end
+    use(d, "Captured" .. (skipped > 0 and (" (" .. skipped .. " odd sizes left out)") or ""))
+end
+
+-- ── Window ────────────────────────────────────────────────────
+win = Hub.kit.window({ name = "CreatorStudio", title = "🎨 CREATOR STUDIO", w = 440, h = 380,
+    pages = { "Import", "Canvas", "Words", "Shapes", "Style", "Order", "Library" }, onStop = stop,
+    foot = { { "👻 Preview", function() anchor = nil; preview(false) end, PAL.pillSel },
+        { "🔨 Build", build, PAL.on }, { "↩ Undo build", undo, PAL.off } } })
+local ip, cv, wp, sp, st, op, lp = win.pages.Import, win.pages.Canvas, win.pages.Words, win.pages.Shapes,
+    win.pages.Style, win.pages.Order, win.pages.Library
+
+ip.section("Photo to blocks")
+ip.note("1. Open the converter page, pick a photo and copy the JSON.  2. Paste it below. Long ones come in parts.", 30)
+ip.buttons({ { "🔗 Copy converter link", function()
+    local ok = pcall(function() setclipboard(CONVERTER) end)
+    showPopup(ok and "🔗  Link copied, open it in your browser" or CONVERTER)
+end, PAL.pillSel } })
+local box
+box = ip.input("Paste JSON here, then tap outside", "", function(str) feed(str); box.Text = "" end, 56, true)
+ip.buttons({ { "📋 From clipboard", function()
+    local ok, text = pcall(function() return getclipboard() end)
+    if ok and type(text) == "string" then feed(text) else showPopup("⚠️  Your executor cannot read the clipboard") end
+end }, { "📂 From file", function()
+    local ok, text = pcall(function() return readfile(DESIGN_FILE) end)
+    if ok and type(text) == "string" then pasted = ""; feed(text) else showPopup("⚠️  No " .. DESIGN_FILE .. " found") end
+end }, { "✖ Clear", function() pasted = ""; status("Cleared", 0) end, PAL.off } })
+local info = ip.note("", 34)
+
+local side, brush, mirrored, painted = 12, 1, false, {}
+local TOOLS = { "Pencil", "Fill", "Eraser" }
+cv.cycle("Tool: ", TOOLS, function() return brush end, function(v) brush = v end)
+cv.cycle("Size: ", { 8, 12, 16 }, function() return side == 8 and 1 or (side == 12 and 2 or 3) end,
+    function(v) side = ({ 8, 12, 16 })[v]; table.clear(painted) end)
+cv.toggle("Mirror draw", function() return mirrored end, function(v) mirrored = v end)
+cv.swatches((function()
+    local list = {}
+    for i, hex in ipairs(COLORS) do list[i] = hexColor(hex) end
+    return list
+end)(), function(color)
+    for i, hex in ipairs(COLORS) do if hexColor(hex) == color then ink = i end end
+    refresh()
+end)
+local inkLabel = cv.note("", 16)
+local host = cv.custom(16 * 20)
+local dots = {}
+local function stroke(x, y)
+    local key = y * 16 + x
+    if TOOLS[brush] == "Eraser" then painted[key] = nil
+    elseif TOOLS[brush] == "Pencil" then painted[key] = ink
+    else
+        local from, queue, seen = painted[key], { { x, y } }, {}
+        while #queue > 0 do
+            local at = table.remove(queue)
+            local k = at[2] * 16 + at[1]
+            if at[1] >= 0 and at[2] >= 0 and at[1] < side and at[2] < side and not seen[k] and painted[k] == from then
+                seen[k] = true; painted[k] = ink
+                table.insert(queue, { at[1] + 1, at[2] }); table.insert(queue, { at[1] - 1, at[2] })
+                table.insert(queue, { at[1], at[2] + 1 }); table.insert(queue, { at[1], at[2] - 1 })
+            end
+        end
+    end
+end
+for y = 0, 15 do
+    for x = 0, 15 do
+        local b = make("TextButton", host, { Position = UDim2.fromOffset(x * 20, y * 20), Size = UDim2.fromOffset(19, 19),
+            Text = "", BackgroundColor3 = PAL.rowB, BorderSizePixel = 0, AutoButtonColor = false })
+        b:SetAttribute("Raw", true)
+        b.MouseButton1Click:Connect(function()
+            stroke(x, y)
+            if mirrored and TOOLS[brush] ~= "Fill" then stroke(side - 1 - x, y) end
+            refresh()
+        end)
+        dots[y * 16 + x] = b
+    end
+end
+cv.buttons({ { "✅ Use drawing", function()
+    local d = newDesign("My drawing")
+    for y = 0, side - 1 do
+        for x = 0, side - 1 do
+            local p = painted[y * 16 + x]
+            if p then d.put(x, side - 1 - y, 0, d.color(COLORS[p], "smooth")) end
+        end
+    end
+    if #d.cells == 0 then showPopup("⚠️  Draw something first"); return end
+    use(normalise(d), "Drawing ready")
+end, PAL.on }, { "🧹 Clear", function() table.clear(painted); refresh() end, PAL.off } })
+
+local function inkCycle(page)
+    page.cycle("Color: ", { "Royal", "Neon blue", "Ice", "White", "Black", "Red", "Orange", "Yellow", "Green",
+        "Purple", "Pink", "Brown" }, function() return ink end, function(v) ink = v end)
+end
+wp.note("Type up to 16 letters or numbers.", 16)
+wp.cycle("Style: ", WORD_STYLES, function() return wordStyle end, function(v) wordStyle = v end)
+inkCycle(wp)
+wp.input("Your words, then tap outside", "", writeWords, 34)
+
+sp.slider("Size", function() return size end, function(v) size = v end, 4, 20, 1)
+inkCycle(sp)
+sp.toggle("Fade to white going up", function() return gradient end, function(v) gradient = v end)
+local addShape = sp.grid(130, 28)
+for _, name in ipairs(SHAPES) do addShape(name, function() makeShape(name) end) end
+sp.buttons({ { "🎲 Surprise me", function()
+    ink, size = math.random(1, #COLORS), math.random(6, 12)
+    gradient = math.random() < 0.5
+    opt.look = math.random() < 0.4 and math.random(6, #LOOKS) or 1
+    makeShape(SHAPES[math.random(1, #SHAPES)])
+end, PAL.pillSel } })
+
+local function changed()
+    save()
+    if #ghosts > 0 then preview(false) end
+    refresh()
+end
+local function cycle(page, label, list, key)
+    page.cycle(label, list, function() return opt[key] end, function(v) opt[key] = v; changed() end)
+end
+local function toggle(page, label, key)
+    page.toggle(label, function() return opt[key] end, function(v) opt[key] = v; changed() end)
+end
+cycle(st, "Color look: ", LOOKS, "look")
+cycle(st, "Material: ", MATERIALS, "material")
+st.slider("Scale", function() return opt.scale end, function(v) opt.scale = v; changed() end, 1, 3, 1)
+toggle(st, "Mirror", "mirror")
+toggle(st, "Tip over (wall / floor)", "flat")
+toggle(st, "Hollow inside", "hollow")
+toggle(st, "Mini blocks (1 stud)", "mini")
+toggle(st, "Merge same color (up to 4)", "merge")
+st.section("Placement")
+st.cycle("Facing: ", FACINGS, function() return opt.facing end, function(v) opt.facing = v; anchor = nil; changed() end)
+local function move(x, y, z) opt.dx, opt.dy, opt.dz = opt.dx + x, opt.dy + y, opt.dz + z; changed() end
+st.buttons({ { "⬅ X", function() move(-1, 0, 0) end }, { "X ➡", function() move(1, 0, 0) end },
+    { "⬆ Up", function() move(0, 1, 0) end }, { "⬇ Down", function() move(0, -1, 0) end } })
+st.buttons({ { "Z −", function() move(0, 0, -1) end }, { "Z +", function() move(0, 0, 1) end },
+    { "🎯 Reset place", function() opt.dx, opt.dy, opt.dz = 0, 0, 0; anchor = nil; changed() end } })
+
+cycle(op, "Build order: ", ORDERS, "order")
+op.buttons({ { "▶ Watch the order", function() preview(true) end, PAL.pillSel } })
+toggle(op, "Fast Mode", "fast")
+toggle(op, "Skip blocks already built", "skip")
+op.note("Tap colors to build them first (tap in the order you want).", 16)
+local addColor = op.grid(70, 24)
+local colorButtons = {}
+for i = 1, 32 do
+    colorButtons[i] = addColor("", function()
+        local at = table.find(priority, i)
+        if at then table.remove(priority, at) else table.insert(priority, i) end
+        changed()
+    end)
+    colorButtons[i]:SetAttribute("Raw", true)
+end
+
+lp.input("Name this design, then tap outside", "", function(str)
+    str = str:sub(1, 24)
+    if design and str:match("%S") then design.name = str; refresh() end
+end)
+lp.buttons({ { "💾 Save design", function()
+    if not design then showPopup("⚠️  Nothing to save"); return end
+    if #library >= 8 then showPopup("⚠️  Library is full, delete one"); return end
+    table.insert(library, { name = design.name, json = encode(design) }); save(); refresh()
+end, PAL.on }, { "📤 Copy JSON", function()
+    if not design then showPopup("⚠️  Nothing to copy"); return end
+    local text = encode(design)
+    pcall(function() writefile(DESIGN_FILE, text) end)
+    local ok = pcall(function() setclipboard(text) end)
+    showPopup(ok and "📤  Design copied, share it with friends" or ("📄  Saved as " .. DESIGN_FILE))
+end } })
+local radius = 40
+lp.slider("Capture range", function() return radius end, function(v) radius = v end, 12, 120, 4)
+lp.buttons({ { "📷 Capture my build", function() capture(radius) end } })
+local saved = {}
+for i = 1, 8 do
+    saved[i] = table.pack(lp.buttons({ { "", function()
+        local item = library[i]
+        local d = item and decode(item.json)
+        if d then d.name = item.name; use(d) end
+    end }, { "🗑", function() table.remove(library, i); save(); refresh() end, PAL.off } }))
+end
+
+win.onRefresh(function()
+    local wide, high, deep = sizeOf(design and design.cells or {})
+    info.Text = design and ("Loaded: " .. design.name .. " · " .. #design.cells .. " blocks · " .. wide .. "×" .. high
+        .. "×" .. deep .. " · limit " .. limit()) or "Nothing loaded yet."
+    for key, b in pairs(dots) do
+        local x, y = key % 16, math.floor(key / 16)
+        b.Visible = x < side and y < side
+        b.BackgroundColor3 = painted[key] and hexColor(COLORS[painted[key]]) or ((x + y) % 2 == 0 and PAL.rowB or PAL.rowA)
+    end
+    host.Size = UDim2.new(1, -6, 0, side * 20)
+    inkLabel.Text = "Painting with #" .. COLORS[ink]
+    for i, b in ipairs(colorButtons) do
+        local entry = design and design.pal[i]
+        b.Visible = entry ~= nil
+        if entry then
+            local at = table.find(priority, i)
+            b.BackgroundColor3 = hexColor(entry[1])
+            b.Text = at and ("★ " .. at) or ""
+        end
+    end
+    for i, pair in ipairs(saved) do
+        local item = library[i]
+        pair[1].Parent.Visible = item ~= nil
+        if item then pair[1].Text = "📦 " .. item.name end
+    end
+end)
+local function open(page) win.open(page); win.refresh() end
+
+-- ── Tab ───────────────────────────────────────────────────────
+local page = Instance.new("Frame")
+page.Size = UDim2.new(1, 0, 0, 0); page.AutomaticSize = Enum.AutomaticSize.Y
+page.BackgroundTransparency = 1; page.BorderSizePixel = 0; page.Parent = Hub.creator
+local layout = Instance.new("UIListLayout"); layout.SortOrder = Enum.SortOrder.LayoutOrder
+layout.Padding = UDim.new(0, 4); layout.Parent = page
+setPage(page); lo = 0
+mkSec("Creator Studio")
+mkInfoRow("Turn photos, drawings, words and shapes into builds.")
+mkBtn("🖼  Photo to blocks", function() open("Import") end)
+mkBtn("✏️  Draw pixel art", function() open("Canvas") end)
+mkBtn("🔤  Write big words", function() open("Words") end)
+mkBtn("🔷  3D shapes", function() open("Shapes") end)
+mkBtn("🌈  Style and place", function() open("Style") end)
+mkBtn("🔢  Build order", function() open("Order") end)
+mkBtn("📚  Library and capture", function() open("Library") end)
+mkDiv()
+mkBtn("👻  Preview", function() anchor = nil; preview(false) end)
+mkBtn("🔨  Build", build)
+mkBtn("⏹  Stop", stop)
+
+Hub.gui.Destroying:Connect(function() animating = animating + 1; removing = false; clearGhosts() end)
+Hub.creator_api = { open = open, import = feed, shape = makeShape, words = writeWords, preview = preview,
+    build = build, undo = undo, halt = function() stop(); clearGhosts() end, capture = capture,
+    design = function() return design end, options = opt, encode = encode, decode = decode, clear = clearGhosts }
+end)()
+
+-- ══════════════════════════════════════════════════════════════
 --  OWNER MODE — password login and 13 owner tools
 --  Note: this is a client script, so the password only keeps the
 --  buttons hidden. Anyone holding the source can edit around it.
@@ -10534,7 +11359,7 @@ local LPl = PlayersSvc.LocalPlayer
 local V3 = Vector3.new
 local make = Hub.kit.make
 local GOLD = Color3.fromRGB(255, 196, 64)
-local BUILD_VERSION = "2.9"
+local BUILD_VERSION = "3.0"
 
 -- ── Saved data ────────────────────────────────────────────────
 local FILE = "TCOOwner.json"
@@ -10855,7 +11680,7 @@ local function visit(i)
 end
 
 -- ── 3. Simple mode ────────────────────────────────────────────
-local TABS = { "Anti Grief", "Pads", "Build", "Tools", "Stash", "Unanchor", "Welding", "Mage", "Destruction",
+local TABS = { "Anti Grief", "Pads", "Build", "Creator", "Tools", "Stash", "Unanchor", "Welding", "Mage", "Destruction",
     "Backup", "Settings", "Updates", "Credits" }
 local function applySimple()
     local on = unlocked and data.simple
@@ -10917,7 +11742,7 @@ end
 
 -- ── 13. Config backup ─────────────────────────────────────────
 local CONFIGS = { "TCOHubStyle", "TCOFavourites", "TCOStash", "TCOOwner", "TCOForms", "TCOShow", "TCOQuickBar",
-    "TCOCores", "TCOBlueprints", "TCOWeld" }
+    "TCOCores", "TCOBlueprints", "TCOWeld", "TCOCreator" }
 local function backupConfig()
     if not guard() then return end
     local bundle, n = {}, 0
