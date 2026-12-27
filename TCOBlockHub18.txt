@@ -1,4 +1,4 @@
--- TCO BLOCK HUB  v3.0  CREATOR STUDIO
+-- TCO BLOCK HUB  v3.1  GAMES UPDATE
 -- Owner and creator: Tramposo (Roblox: A_tramposo)
 -- The Chosen One by TomazDev. Everything that destroys or moves blocks works on YOUR blocks only.
 -- ============================================================
@@ -1691,7 +1691,7 @@ make("Frame", { Position = UDim2.new(0, 12, 1, -1), Size = UDim2.new(1, -24, 0, 
     BorderSizePixel = 0, Parent = topBar })
 
 local versionChip = make("TextLabel", { Position = UDim2.fromOffset(200, 15), Size = UDim2.fromOffset(40, 18),
-    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v3.0", TextColor3 = Theme.Text,
+    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v3.1", TextColor3 = Theme.Text,
     TextSize = 11, Font = Enum.Font.GothamBold, Parent = topBar }, { corner(9) })
 CollectionService:AddTag(versionChip, "TCOHubVersion")
 
@@ -1873,7 +1873,7 @@ local function playIntro()
     end
     tween(shine, 1.4, { Offset = Vector2.new(1, 0) }, Enum.EasingStyle.Sine)
     local badge = label({ AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromOffset(220, 190),
-        Size = UDim2.fromOffset(262, 22), Text = "v3.0 CREATOR STUDIO  ·  by Tramposo", TextTransparency = 1,
+        Size = UDim2.fromOffset(262, 22), Text = "v3.1 GAMES UPDATE  ·  by Tramposo", TextTransparency = 1,
         BackgroundColor3 = Theme.Royal, BackgroundTransparency = 1, TextXAlignment = Enum.TextXAlignment.Center,
         Font = Enum.Font.GothamBold, TextSize = 11, Parent = stage })
     corner(11).Parent = badge
@@ -2003,6 +2003,11 @@ local antiPage = createTab("Anti Grief")
 local padsPage = createTab("Pads")
 local buildPage = createTab("Build")
 local creatorPage = createTab("Creator")
+local gamesPage = createTab("Games")
+local computerPage = createTab("Computer WIP")
+local cameraPage = createTab("Camera")
+local animatorPage = createTab("Animator")
+local friendsPage = createTab("Friends")
 local toolsPage = createTab("Tools")
 local stashPage = createTab("Stash")
 local unanchorPage = createTab("Unanchor")
@@ -2080,8 +2085,9 @@ gui.Destroying:Connect(function()
 end)
 
 return { gui = gui, window = window, pages = { antiPage, padsPage, buildPage, home, stashPage, unanchorPage, weldingPage, magePage,
-        backupPage, destructionPage, updatesPage, creditsPage, creatorPage, ownerPage }, tools = toolsPage,
-    creator = creatorPage, owner = ownerPage, tabButton = function(n) return tabs[n] and tabs[n].button end,
+        backupPage, destructionPage, updatesPage, creditsPage, creatorPage, gamesPage, computerPage, cameraPage, animatorPage, friendsPage, ownerPage }, tools = toolsPage,
+    creator = creatorPage, games = gamesPage, computer = computerPage, camera = cameraPage,
+    animator = animatorPage, friends = friendsPage, owner = ownerPage, tabButton = function(n) return tabs[n] and tabs[n].button end,
     home = home, stash = stashPage, welding = weldingPage, mage = magePage, updates = updatesPage, credits = creditsPage, selectTab = selectTab,
     unanchor = unanchorPage, backup = backupPage, destruction = destructionPage, settings = settings, style = Style, theme = Theme, restyle = restyle, replayOpen = replayOpen, toggle = toggle, boot = boot,
     onHide = function(fn) table.insert(tabChanged, fn) end }
@@ -10156,7 +10162,7 @@ end)()
 ;(function()
 if not (Hub.kit and Hub.home) then return end
 local make, button = Hub.kit.make, Hub.kit.button
-local VERSION = "3.0"
+local VERSION = "3.1"
 local OWNER_NAME, OWNER_USER = "Tramposo", "A_tramposo"
 local FAV_FILE = "TCOFavourites.json"
 
@@ -10177,7 +10183,9 @@ end
 
 -- ══ Stop everything ═══════════════════════════════════════════
 local function panic()
-    if Hub.creator_api then pcall(Hub.creator_api.halt) end
+    for _, api in ipairs({ "creator_api", "games_api", "course_api", "computer_api", "camera_api", "anim_api" }) do
+        if Hub[api] then pcall(Hub[api].halt) end
+    end
     if Hub.stash_api then pcall(Hub.stash_api.halt) end
     if Hub.spells and Hub.spells.halt then pcall(Hub.spells.halt) end
     if Hub.forge and Hub.forge.halt then pcall(Hub.forge.halt) end
@@ -10202,6 +10210,11 @@ local function index()
     add("⚠️ Trap pads", "Pads", "trap slot button block enlighten admin command", goTo("Pads"))
     add("🏗 Build save and load", "Build", "auto build order fast mode progress preview offset", goTo("Build"))
     add("✋ Move tool and Copy tool", "Tools", "motool move copy duplicate", goTo("Tools"))
+    add("🎮 Games", "Games", "play snake obby maze race quiz tic tac toe connect minigame parkour", function() Hub.games_api.open("Games") end)
+    add("💻 Computer (WIP)", "Computer WIP", "redstone circuit cpu code terminal screen", function() Hub.computer_api.open("Terminal") end)
+    add("🎥 Camera Studio", "Camera", "freecam cinematic photo spectate filter", function() Hub.camera_api.open("Shots") end)
+    add("✨ Animator", "Animator", "animation door light show frames", function() Hub.anim_api.open("Presets") end)
+    add("🤝 Friends", "Friends", "trust friend commands requests", function() Hub.friends_api.open("People") end)
     add("🎨 Creator Studio", "Creator", "photo image pixel art json draw canvas words shapes 3d build order", function() Hub.creator_api.open("Import") end)
     add("👑 Owner login", "Settings", "owner password self test report", function() Hub.owner_api.prompt(true) end)
     add("💎 Stash Vault", "Stash", "stash bucket gear enlighten clone vault loadout restock", function() Hub.stash_api.open("Stash") end)
@@ -10416,6 +10429,10 @@ end)
 
 -- ══ Updates ═══════════════════════════════════════════════════
 local LOG = {
+    { "3.1", "Games, Computer and Studios", {
+        "Games tab: 27 games, obby, maze and race builders, level editor, your own rules and quiz",
+        "Computer (WIP): terminal, assembly CPU, block monitor, logic circuits, apps",
+        "Camera, Animator and Friends tabs" } },
     { "3.0", "Creator Studio", {
         "Photo to blocks with the converter page (14 styles), pixel canvas, big words, 3D shapes",
         "Recolor, mirror, scale, mini blocks, 12 build orders, hologram, library, capture, undo" } },
@@ -11343,6 +11360,4033 @@ Hub.creator_api = { open = open, import = feed, shape = makeShape, words = write
 end)()
 
 -- ══════════════════════════════════════════════════════════════
+--  WORLD — shared helpers: tools, painting, block boards, chat.
+--  Everything here touches only your own blocks.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+if not Hub.kit then return end
+local CollectionService = game:GetService("CollectionService")
+local PlayersSvc = game:GetService("Players")
+local World = game:GetService("Workspace")
+local TextChat = game:GetService("TextChatService")
+local LPl = PlayersSvc.LocalPlayer
+local V3 = Vector3.new
+
+local W = {}
+Hub.world = W
+local HEX = { [0] = "14141c", "ffffff", "ff4646", "ff9f28", "ffe63c", "46dc6e", "3cdcf0", "3056ff", "a05aff",
+    "ff5ac8", "000000", "82828c", "8a5a32" }
+W.NAMES = { [0] = "Dark", "White", "Red", "Orange", "Yellow", "Green", "Cyan", "Blue", "Purple", "Pink", "Black",
+    "Gray", "Brown" }
+W.colors = {}
+for i = 0, #HEX do
+    W.colors[i] = Color3.fromRGB(tonumber(HEX[i]:sub(1, 2), 16), tonumber(HEX[i]:sub(3, 4), 16), tonumber(HEX[i]:sub(5, 6), 16))
+end
+
+local connections = {}
+function W.connect(signal, fn)
+    local c = signal:Connect(fn)
+    table.insert(connections, c)
+    return c
+end
+local cleanups = {}
+function W.onClose(fn) table.insert(cleanups, fn) end
+W.alive = true
+Hub.gui.Destroying:Connect(function()
+    W.alive = false
+    for _, fn in ipairs(cleanups) do pcall(fn) end
+    for _, c in ipairs(connections) do pcall(function() c:Disconnect() end) end
+end)
+
+function W.root(player)
+    local ch = (player or LPl).Character
+    return ch and ch:FindFirstChild("HumanoidRootPart")
+end
+function W.mine()
+    local bricks = World:FindFirstChild("Bricks")
+    return bricks and bricks:FindFirstChild(LPl.Name)
+end
+function W.snap(v) return math.floor(v / 4) * 4 + 2 end
+function W.facing()
+    local root = W.root()
+    local look = root and root.CFrame.LookVector or V3(0, 0, -1)
+    local f
+    if math.abs(look.X) > math.abs(look.Z) then f = V3(look.X > 0 and 1 or -1, 0, 0)
+    else f = V3(0, 0, look.Z > 0 and 1 or -1) end
+    return f, V3(-f.Z, 0, f.X)
+end
+
+-- ── Tools ─────────────────────────────────────────────────────
+function W.tool(name)
+    local ch, bp = LPl.Character, LPl:FindFirstChild("Backpack")
+    local tool = ch and ch:FindFirstChild(name)
+    if not tool and bp then
+        tool = bp:FindFirstChild(name)
+        if tool and ch then tool.Parent = ch end
+    end
+    return tool
+end
+function W.call(name, ...)
+    local tool = W.tool(name)
+    if not tool then return false end
+    local args = table.pack(...)
+    task.spawn(function()
+        pcall(function()
+            local ev = tool:FindFirstChild("origevent")
+            if ev then ev:Invoke(table.unpack(args, 1, args.n))
+            else tool.Script.Event:FireServer(table.unpack(args, 1, args.n)) end
+        end)
+    end)
+    return true
+end
+local function waitFor(done, limit)
+    local start = os.clock()
+    while not done() do
+        if os.clock() - start > limit then return false end
+        task.wait(0.03)
+    end
+    return true
+end
+-- hop next to a block, do something, hop back
+local function hop(position, fn)
+    local root = W.root()
+    if not root then return end
+    local home = root.CFrame
+    root.CFrame = CFrame.new(position + V3(0, 8, 0))
+    task.wait(0.1)
+    fn()
+    task.wait(0.15)
+    root.CFrame = home
+end
+
+-- ── Paint queue (4 lanes, newest color wins) ──────────────────
+local queue, waiting, lanes = {}, {}, 0
+local function sameColor(a, b)
+    return math.abs(a.R - b.R) < 0.01 and math.abs(a.G - b.G) < 0.01 and math.abs(a.B - b.B) < 0.01
+end
+local function paintOne(item)
+    local block = item.block
+    local function done() return not block.Parent or sameColor(block.Color, item.color) end
+    if done() and not item.mat then return end
+    local function send()
+        local hit = block.Position + block.Size / 2
+        W.call("Paint", block, Enum.NormalId.Top, hit, "both 🤝", item.color, item.mat or "smooth", "")
+    end
+    send()
+    if not waitFor(done, 0.6) and block.Parent then
+        hop(block.Position, send)
+        waitFor(done, 0.6)
+    end
+end
+local function pump()
+    while lanes < 4 and #queue > 0 do
+        lanes = lanes + 1
+        task.spawn(function()
+            while #queue > 0 and W.alive do
+                local item = table.remove(queue, 1)
+                waiting[item.block] = nil
+                if item.block.Parent then pcall(paintOne, item) end
+            end
+            lanes = lanes - 1
+        end)
+    end
+end
+function W.paint(block, color, mat)
+    local item = waiting[block]
+    if item then item.color, item.mat = color, mat; return end
+    item = { block = block, color = color, mat = mat }
+    waiting[block] = item
+    table.insert(queue, item)
+    pump()
+end
+function W.busy() return #queue > 0 or lanes > 0 end
+
+function W.blockAt(position)
+    local folder = W.mine()
+    for _, b in ipairs(folder and folder:GetChildren() or {}) do
+        if (b.Position - position).Magnitude < 0.5 then return b end
+    end
+    return nil
+end
+function W.delete(block)
+    if not block.Parent or block.Parent ~= W.mine() then return end
+    local function send()
+        local root = W.root()
+        if root then W.call("Delete", block, root.Position) end
+    end
+    task.spawn(function()
+        send()
+        if not waitFor(function() return not block.Parent end, 0.8) then hop(block.Position, send) end
+    end)
+end
+function W.place(center, color, mat, done)
+    task.spawn(function()
+        local function send() W.call("Build", World.Terrain, Enum.NormalId.Top, center, "normal") end
+        send()
+        local found
+        local function look() found = W.blockAt(center); return found ~= nil end
+        if not waitFor(look, 0.8) then hop(center, send); waitFor(look, 0.8) end
+        if found then
+            W.paint(found, color, mat)
+            if done then done(found) end
+        end
+    end)
+end
+
+-- ── Safety: never build into or beside other people ──────────
+function W.clear(positions)
+    if #positions == 0 then return true end
+    local lo, hi = positions[1], positions[1]
+    for _, p in ipairs(positions) do
+        lo = V3(math.min(lo.X, p.X), math.min(lo.Y, p.Y), math.min(lo.Z, p.Z))
+        hi = V3(math.max(hi.X, p.X), math.max(hi.Y, p.Y), math.max(hi.Z, p.Z))
+    end
+    local function inside(p, pad)
+        return p.X > lo.X - pad and p.X < hi.X + pad and p.Y > lo.Y - pad and p.Y < hi.Y + pad
+            and p.Z > lo.Z - pad and p.Z < hi.Z + pad
+    end
+    local bricks = World:FindFirstChild("Bricks")
+    for _, folder in ipairs(bricks and bricks:GetChildren() or {}) do
+        if folder.Name ~= LPl.Name then
+            for _, b in ipairs(folder:GetChildren()) do
+                if b:IsA("BasePart") and inside(b.Position, 6) then return false end
+            end
+        end
+    end
+    for _, p in ipairs(PlayersSvc:GetPlayers()) do
+        local r = p ~= LPl and W.root(p)
+        if r and inside(r.Position, 8) then return false end
+    end
+    return true
+end
+-- list of { pos = Vector3, color = Color3, mat = "smooth" }
+function W.construct(name, list, done)
+    if Builder.running then showPopup("⚠️  Wait for the current build to finish"); return false end
+    local positions = {}
+    for i, item in ipairs(list) do positions[i] = item.pos end
+    if not W.clear(positions) then showPopup("⚠️  Too close to other people, move to an empty spot"); return false end
+    local jobs = {}
+    for i, item in ipairs(list) do
+        local c = item.color
+        jobs[i] = Builder.toJob({ p = { item.pos.X, item.pos.Y, item.pos.Z }, m = item.mat or "smooth", a = true, cc = true,
+            c = { math.floor(c.R * 255 + 0.5), math.floor(c.G * 255 + 0.5), math.floor(c.B * 255 + 0.5) } }, V3(0, 0, 0))
+    end
+    BUILD_STOP = false
+    Builder.run(name, jobs, "original", { fast = true, skip = true })
+    task.spawn(function()
+        task.wait(0.3)
+        while Builder.running and W.alive do task.wait(0.2) end
+        if done then
+            local blocks = {}
+            for i, item in ipairs(list) do blocks[i] = W.blockAt(item.pos) end
+            done(blocks)
+        end
+    end)
+    return true
+end
+function W.demolish(blocks)
+    task.spawn(function()
+        for _, b in ipairs(blocks) do
+            if b and b.Parent then W.delete(b); task.wait(0.08) end
+        end
+    end)
+end
+
+-- ── Board: a grid of cells, on screen and optionally in blocks ─
+function W.board(w, h, wall)
+    local B = { w = w, h = h, wall = wall == true, cells = {}, hidden = {}, blocks = {}, built = false,
+        building = false, version = 0 }
+    for i = 1, w * h do B.cells[i] = 0 end
+    local function index(x, y)
+        if x < 0 or y < 0 or x >= w or y >= h then return nil end
+        return y * w + x + 1
+    end
+    B.index = index
+    function B.get(x, y) local i = index(x, y); return i and B.cells[i] end
+    function B.position(x, y)
+        if B.wall then return B.origin + B.right * (x * 4) + V3(0, (h - 1 - y) * 4, 0) end
+        return B.origin + B.right * (x * 4) + B.forward * ((h - 1 - y) * 4)
+    end
+    function B.set(x, y, c)
+        local i = index(x, y)
+        if not i or B.cells[i] == c then return end
+        B.cells[i] = c
+        B.version = B.version + 1
+        local block = B.blocks[i]
+        if block and block.Parent then W.paint(block, W.colors[c], c >= 2 and c <= 9 and "neon" or "smooth") end
+    end
+    function B.hide(x, y)
+        local i = index(x, y)
+        if not i or B.hidden[i] then return end
+        B.hidden[i] = true
+        B.version = B.version + 1
+        if B.blocks[i] then W.delete(B.blocks[i]); B.blocks[i] = nil end
+    end
+    function B.show(x, y)
+        local i = index(x, y)
+        if not i or not B.hidden[i] then return end
+        B.hidden[i] = nil
+        B.version = B.version + 1
+        if B.built then
+            W.place(B.position(x, y), W.colors[B.cells[i]], "smooth", function(block)
+                if B.hidden[i] then W.delete(block) else B.blocks[i] = block end
+            end)
+        end
+    end
+    function B.showAll()
+        for y = 0, h - 1 do for x = 0, w - 1 do B.show(x, y) end end
+    end
+    function B.build(lift, done)
+        local root = W.root()
+        if not root or B.built or B.building then return false end
+        local f, right = W.facing()
+        B.forward, B.right = f, right
+        local at = root.Position + f * 12 - right * ((w - 1) * 2)
+        B.origin = V3(W.snap(at.X), W.snap(root.Position.Y - 1) + (lift or 0) * 4, W.snap(at.Z))
+        local list, cellOf = {}, {}
+        for y = h - 1, 0, -1 do
+            for x = 0, w - 1 do
+                local i = index(x, y)
+                if not B.hidden[i] then
+                    table.insert(list, { pos = B.position(x, y), color = W.colors[B.cells[i]], mat = "smooth" })
+                    table.insert(cellOf, { i = i, color = B.cells[i] })
+                end
+            end
+        end
+        B.building = true
+        local ok = W.construct("Board " .. w .. "×" .. h, list, function(blocks)
+            B.building, B.built = false, true
+            for n, cell in ipairs(cellOf) do
+                local block = blocks[n]
+                B.blocks[cell.i] = block
+                if block then
+                    CollectionService:AddTag(block, "TCOBoard")
+                    if B.cells[cell.i] ~= cell.color then W.paint(block, W.colors[B.cells[cell.i]], "smooth") end
+                end
+            end
+            if done then done() end
+        end)
+        if not ok then B.building = false end
+        return ok
+    end
+    function B.remove()
+        local list = {}
+        for i = 1, w * h do if B.blocks[i] then table.insert(list, B.blocks[i]) end end
+        B.blocks, B.built = {}, false
+        W.demolish(list)
+    end
+    -- which cell a position is standing on (floor boards only)
+    function B.cellAt(position)
+        if not B.built or B.wall then return nil end
+        local rel = position - B.origin
+        if rel.Y < 1 or rel.Y > 11 then return nil end
+        local x = math.floor((rel.X * B.right.X + rel.Z * B.right.Z) / 4 + 0.5)
+        local y = h - 1 - math.floor((rel.X * B.forward.X + rel.Z * B.forward.Z) / 4 + 0.5)
+        if index(x, y) then return x, y end
+        return nil
+    end
+    return B
+end
+
+-- ── Screen widget: draws a board as buttons ───────────────────
+function W.screen(host, pixels, onTap)
+    local make = Hub.kit.make
+    local S = { dots = {}, shown = {} }
+    local function dot(i)
+        local d = S.dots[i]
+        if not d then
+            d = make("TextButton", host, { Text = "", BorderSizePixel = 0, AutoButtonColor = false, Font = Enum.Font.GothamBlack,
+                TextSize = 11, TextColor3 = Color3.fromRGB(255, 255, 255), BackgroundColor3 = W.colors[0] })
+            d:SetAttribute("Raw", true)
+            d.MouseButton1Click:Connect(function() if S.board then onTap((i - 1) % S.board.w, math.floor((i - 1) / S.board.w)) end end)
+            S.dots[i] = d
+        end
+        return d
+    end
+    function S.draw(board, label)
+        S.board = board
+        local cell = math.floor(pixels / math.max(board.w, board.h))
+        for i = 1, board.w * board.h do
+            local x, y = (i - 1) % board.w, math.floor((i - 1) / board.w)
+            local d = dot(i)
+            local text = label and label(x, y) or ""
+            local key = board.cells[i] .. (board.hidden[i] and "h" or "") .. text .. ":" .. cell .. ":" .. board.w
+            if S.shown[i] ~= key then
+                S.shown[i] = key
+                d.Visible = true
+                d.Position = UDim2.fromOffset(x * cell, y * cell)
+                d.Size = UDim2.fromOffset(cell - 1, cell - 1)
+                d.BackgroundColor3 = W.colors[board.cells[i]]
+                d.BackgroundTransparency = board.hidden[i] and 0.92 or 0
+                d.Text = text
+            end
+        end
+        for i = board.w * board.h + 1, #S.dots do S.dots[i].Visible = false; S.shown[i] = nil end
+    end
+    return S
+end
+
+-- ── Chat ──────────────────────────────────────────────────────
+local lastSaid = 0
+function W.say(message)
+    if os.clock() - lastSaid < 2 then return end
+    lastSaid = os.clock()
+    local sent = pcall(function() TextChat.TextChannels.RBXGeneral:SendAsync(message) end)
+    if not sent then
+        pcall(function()
+            game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(message, "All")
+        end)
+    end
+end
+local listeners, heard = {}, {}
+local function hear(player, message)
+    if not player then return end
+    local key = player.Name .. "\0" .. message
+    if heard[key] and os.clock() - heard[key] < 0.6 then return end
+    heard[key] = os.clock()
+    for _, fn in ipairs(listeners) do task.spawn(fn, player, message) end
+end
+function W.onChat(fn) table.insert(listeners, fn) end
+pcall(function()
+    W.connect(TextChat.MessageReceived, function(m)
+        local source = m.TextSource
+        if source then hear(PlayersSvc:GetPlayerByUserId(source.UserId), m.Text) end
+    end)
+end)
+local function watch(p) pcall(function() W.connect(p.Chatted, function(m) hear(p, m) end) end) end
+for _, p in ipairs(PlayersSvc:GetPlayers()) do watch(p) end
+pcall(function() W.connect(PlayersSvc.PlayerAdded, watch) end)
+
+-- standard tab page filled with buttons
+function W.tab(parent, fill)
+    if not parent then return end
+    local page = Instance.new("Frame")
+    page.Size = UDim2.new(1, 0, 0, 0); page.AutomaticSize = Enum.AutomaticSize.Y
+    page.BackgroundTransparency = 1; page.BorderSizePixel = 0; page.Parent = parent
+    local layout = Instance.new("UIListLayout"); layout.SortOrder = Enum.SortOrder.LayoutOrder
+    layout.Padding = UDim.new(0, 4); layout.Parent = page
+    setPage(page); lo = 0
+    fill()
+end
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  GAME STUDIO — 27 games on one block board. Every game plays on
+--  the screen; "Build board" puts it in the world so people can
+--  stand on the tiles. Make your own with rules and quizzes.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local W = Hub.world
+if not (W and Hub.games) then return end
+local PlayersSvc = game:GetService("Players")
+local Http = game:GetService("HttpService")
+local UIS = game:GetService("UserInputService")
+local LPl = PlayersSvc.LocalPlayer
+local rand = math.random
+local RED, ORANGE, YELLOW, GREEN, CYAN, BLUE, PURPLE, PINK = 2, 3, 4, 5, 6, 7, 8, 9
+local TEAM = { RED, BLUE, GREEN, YELLOW, PINK, CYAN }
+local DIFF = { "Easy", "Normal", "Hard", "Insane" }
+local SIZES = { "Small", "Medium", "Large" }
+
+local FILE = "TCOGames.json"
+local data = { wins = {}, best = {}, customs = {}, quiz = {}, opt = { diff = 2, size = 2, bot = true, announce = false, lift = 1 } }
+pcall(function()
+    local saved = Http:JSONDecode(readfile(FILE))
+    for k, v in pairs(saved) do
+        if k == "opt" then for o, x in pairs(v) do if type(x) == type(data.opt[o]) then data.opt[o] = x end end
+        elseif data[k] ~= nil and type(v) == "table" then data[k] = v end
+    end
+end)
+local function save() pcall(function() writefile(FILE, Http:JSONEncode(data)) end) end
+local opt = data.opt
+
+local list, byId = {}, {}
+local function add(def) table.insert(list, def); byId[def.id] = def end
+local selected, G, board, win, screen = nil, nil, nil, nil, nil
+local cursor = { x = 0, y = 0 }
+local message = "Pick a game"
+
+local function status(text, fraction)
+    message = text
+    if win then win.status(text, fraction) end
+end
+local function sizeOf(def)
+    local s = def.size
+    if def.sizes then s = def.sizes[opt.size] end
+    return s[1], s[2]
+end
+
+-- ── Scores ────────────────────────────────────────────────────
+local function record(game_, who, value, lowerIsBetter)
+    local old = data.best[game_]
+    if not old or (lowerIsBetter and value < old.value) or (not lowerIsBetter and value > old.value) then
+        data.best[game_] = { name = who, value = value }
+        save()
+        return true
+    end
+    return false
+end
+local function win_(who) data.wins[who] = (data.wins[who] or 0) + 1; save() end
+Hub.scores = { record = record, win = win_, data = data, save = save }
+
+-- ── Session ───────────────────────────────────────────────────
+local function stop(text)
+    if G then G.alive = false end
+    G = nil
+    if text then status(text) end
+end
+local function makeBoard(w, h)
+    if board and (board.w ~= w or board.h ~= h) then
+        if board.built then board.remove() end
+        board = nil
+    end
+    if not board then board = W.board(w, h, false) end
+end
+local function session(def)
+    local w, h = sizeOf(def)
+    makeBoard(w, h)
+    board.showAll()
+    local S = { def = def, w = w, h = h, diff = opt.diff, board = board, alive = true, over = false,
+        scores = {}, out = {}, data = {}, t = 0, timers = {}, last = {}, labels = {} }
+    function S.set(x, y, c) board.set(x, y, c) end
+    function S.get(x, y) return board.get(x, y) end
+    function S.fill(c) for y = 0, h - 1 do for x = 0, w - 1 do board.set(x, y, c) end end end
+    function S.msg(text, fraction) status(text, fraction) end
+    function S.every(seconds, fn) table.insert(S.timers, { at = S.t + seconds, every = seconds, fn = fn }) end
+    function S.after(seconds, fn) table.insert(S.timers, { at = S.t + seconds, fn = fn }) end
+    function S.point(who, n)
+        S.scores[who] = (S.scores[who] or 0) + (n or 1)
+        return S.scores[who]
+    end
+    function S.finish(text, winner)
+        if S.over then return end
+        S.over = true
+        if winner and winner ~= "Bot" then win_(winner) end
+        status(text, 1)
+        showPopup("🏁  " .. text)
+        if opt.announce then W.say("[TCO Games] " .. def.name .. ": " .. text) end
+    end
+    function S.scoreText()
+        local parts = {}
+        for who, n in pairs(S.scores) do table.insert(parts, who .. " " .. n) end
+        table.sort(parts)
+        return table.concat(parts, "  ·  ")
+    end
+    -- who is on which cell: real players on a built board, else the screen cursor
+    function S.players()
+        local out = {}
+        if board.built then
+            for _, p in ipairs(PlayersSvc:GetPlayers()) do
+                local root = W.root(p)
+                if root then
+                    local x, y = board.cellAt(root.Position)
+                    if x then table.insert(out, { name = p.Name, x = x, y = y, pos = root.Position }) end
+                end
+            end
+        else
+            table.insert(out, { name = LPl.Name, x = cursor.x, y = cursor.y })
+        end
+        for name, bot in pairs(S.data.bots or {}) do table.insert(out, { name = name, x = bot.x, y = bot.y, bot = true }) end
+        return out
+    end
+    function S.fallen(name)
+        if board.built then
+            local root
+            for _, p in ipairs(PlayersSvc:GetPlayers()) do if p.Name == name then root = W.root(p) end end
+            return root == nil or root.Position.Y < board.origin.Y + 3
+        end
+        return board.hidden[board.index(cursor.x, cursor.y)] == true
+    end
+    function S.eliminate(name)
+        if S.out[name] then return end
+        S.out[name] = true
+        local left, lastOne = 0, nil
+        for who in pairs(S.data.joined or {}) do if not S.out[who] then left = left + 1; lastOne = who end end
+        local total = 0
+        for _ in pairs(S.data.joined or {}) do total = total + 1 end
+        local seconds = math.floor(S.t - (S.data.started or 0))
+        if total >= 2 and left == 1 then S.finish(lastOne .. " wins, last one standing", lastOne)
+        elseif left == 0 then
+            record(def.name, name, seconds)
+            S.finish(name .. " survived " .. seconds .. "s")
+        else status(name .. " is out · " .. left .. " left") end
+    end
+    return S
+end
+
+local function start(def)
+    stop()
+    selected = def
+    cursor.x, cursor.y = 0, 0
+    G = session(def)
+    local S = G
+    S.fill(0)
+    def.start(S)
+    status(def.name .. " · " .. DIFF[opt.diff] .. (board.built and "" or " · screen mode"))
+    task.spawn(function()
+        local clock = os.clock()
+        while G == S and S.alive and W.alive do
+            local now = os.clock()
+            local dt = math.min(0.25, now - clock)
+            clock = now
+            if not S.over then
+                S.t = S.t + dt
+                for i = #S.timers, 1, -1 do
+                    local timer = S.timers[i]
+                    if timer and S.t >= timer.at then
+                        if timer.every then timer.at = timer.at + timer.every else table.remove(S.timers, i) end
+                        timer.fn()
+                        if S.over or G ~= S then break end
+                    end
+                end
+                if def.stand or def.dwell then
+                    for _, p in ipairs(S.players()) do
+                        if S.over then break end
+                        if not S.out[p.name] then
+                            local cell = p.y * S.w + p.x
+                            local seen = S.last[p.name]
+                            if not seen or seen.cell ~= cell then
+                                S.last[p.name] = { cell = cell, at = S.t, used = false }
+                                if def.stand then def.stand(S, p.x, p.y, p.name, p) end
+                            elseif def.dwell and board.built and not seen.used and S.t - seen.at > 1.2 then
+                                seen.used = true
+                                def.press(S, p.x, p.y, p.name)
+                            end
+                        end
+                    end
+                end
+                if def.tick and not S.over and G == S then def.tick(S, dt) end
+            end
+            if win and win.frame.Visible and win.current == "Play" then win.refresh() end
+            task.wait(0.1)
+        end
+    end)
+    if win then win.refresh() end
+end
+
+local function tap(x, y)
+    if G and not G.board.index(x, y) then return end
+    if G and not G.over and G.def.press then G.def.press(G, x, y, LPl.Name)
+    elseif G and not G.over and G.def.stand then cursor.x, cursor.y = x, y end
+    if win then win.refresh() end
+end
+local MOVES = { up = { 0, -1 }, down = { 0, 1 }, left = { -1, 0 }, right = { 1, 0 } }
+local function key(name)
+    if not G or G.over then return end
+    if G.def.key then G.def.key(G, name)
+    elseif MOVES[name] then
+        cursor.x = math.clamp(cursor.x + MOVES[name][1], 0, G.w - 1)
+        cursor.y = math.clamp(cursor.y + MOVES[name][2], 0, G.h - 1)
+    elseif name == "a" and G.def.press then G.def.press(G, cursor.x, cursor.y, LPl.Name) end
+    if win then win.refresh() end
+end
+local KEYS = { Up = "up", Down = "down", Left = "left", Right = "right", Return = "a" }
+pcall(function()
+    W.connect(UIS.InputBegan, function(input, typing)
+        if typing or not (win and win.frame.Visible and win.current == "Play") then return end
+        local name = input.KeyCode and KEYS[input.KeyCode.Name]
+        if name then key(name) end
+    end)
+end)
+
+-- ══ ARENA GAMES ═══════════════════════════════════════════════
+local function checker(S, a, b) for y = 0, S.h - 1 do for x = 0, S.w - 1 do S.set(x, y, (x + y) % 2 == 0 and a or b) end end end
+local ARENA = { { 6, 6 }, { 8, 8 }, { 12, 12 } }
+local function join(S, name)
+    S.data.joined = S.data.joined or {}
+    if not S.data.joined[name] then
+        S.data.joined[name] = true
+        S.data.started = S.data.started or S.t
+    end
+end
+
+add({ id = "fall", name = "Falling Floor", cat = "Arena", sizes = ARENA, help = "Tiles vanish after you step on them.",
+    start = function(S) checker(S, 1, BLUE); S.data.pending = {} end,
+    stand = function(S, x, y, who)
+        local i = y * S.w + x + 1
+        join(S, who)
+        if S.data.pending[i] or S.board.hidden[i] then return end
+        S.data.pending[i] = true
+        S.set(x, y, ORANGE)
+        S.after(({ 1.4, 0.9, 0.6, 0.4 })[S.diff], function() S.board.hide(x, y) end)
+    end,
+    tick = function(S)
+        for who in pairs(S.data.joined or {}) do
+            if not S.out[who] and S.fallen(who) then S.eliminate(who) end
+        end
+    end })
+
+add({ id = "drop", name = "Color Drop", cat = "Arena", sizes = ARENA, help = "Stand on the called color before the rest vanish.",
+    start = function(S)
+        local choices = { RED, BLUE, GREEN, YELLOW }
+        local round = 0
+        local function nextRound()
+            round = round + 1
+            S.board.showAll()
+            for y = 0, S.h - 1 do for x = 0, S.w - 1 do S.set(x, y, choices[rand(1, 4)]) end end
+            S.after(1.5, function()
+                local call = choices[rand(1, 4)]
+                S.set(rand(0, S.w - 1), rand(0, S.h - 1), call)
+                S.data.call = call
+                status("Round " .. round .. ": stand on " .. W.NAMES[call]:upper() .. "!")
+                S.after(math.max(1, ({ 5, 3.5, 2.5, 1.8 })[S.diff] - round * 0.1), function()
+                    for _, p in ipairs(S.players()) do if not S.out[p.name] then join(S, p.name) end end
+                    for y = 0, S.h - 1 do for x = 0, S.w - 1 do if S.get(x, y) ~= call then S.board.hide(x, y) end end end
+                    S.after(1.2, function()
+                        for who in pairs(S.data.joined or {}) do
+                            if not S.out[who] and S.fallen(who) then S.eliminate(who) end
+                        end
+                        if not S.over then nextRound() end
+                    end)
+                end)
+            end)
+        end
+        nextRound()
+    end,
+    stand = function() end })
+
+local function race(S, seconds, label)
+    local left = seconds
+    S.every(1, function()
+        left = left - 1
+        status(label .. " · " .. left .. "s · " .. S.scoreText(), left / seconds)
+        if left <= 0 then
+            local best, top = nil, -1
+            for who, n in pairs(S.scores) do if n > top then best, top = who, n end end
+            if best then record(S.def.name, best, top) end
+            S.finish(best and (best .. " wins with " .. top) or "Time is up", best)
+        end
+    end)
+end
+local function addBot(S, onStep)
+    if board.built or not opt.bot then return end
+    S.data.bots = { Bot = { x = S.w - 1, y = S.h - 1 } }
+    S.every(({ 0.9, 0.6, 0.4, 0.28 })[S.diff], function()
+        local bot = S.data.bots.Bot
+        local goal = S.data.goal
+        if goal and rand() < 0.8 then
+            if bot.x ~= goal.x then bot.x = bot.x + (goal.x > bot.x and 1 or -1)
+            elseif bot.y ~= goal.y then bot.y = bot.y + (goal.y > bot.y and 1 or -1) end
+        else
+            if rand() < 0.5 then bot.x = math.clamp(bot.x + (rand() < 0.5 and 1 or -1), 0, S.w - 1)
+            else bot.y = math.clamp(bot.y + (rand() < 0.5 and 1 or -1), 0, S.h - 1) end
+        end
+        onStep(S, bot.x, bot.y, "Bot")
+    end)
+end
+
+local function paintStep(S, x, y, who)
+    S.data.team = S.data.team or {}
+    S.data.owner = S.data.owner or {}
+    if not S.data.team[who] then
+        local n = 0
+        for _ in pairs(S.data.team) do n = n + 1 end
+        S.data.team[who] = TEAM[n % #TEAM + 1]
+        S.scores[who] = 0
+    end
+    local i = y * S.w + x
+    local previous = S.data.owner[i]
+    if previous == who then return end
+    if previous then S.point(previous, -1) end
+    S.data.owner[i] = who
+    S.point(who, 1)
+    S.set(x, y, S.data.team[who])
+end
+add({ id = "paintwar", name = "Paint Wars", cat = "Arena", sizes = ARENA, help = "Paint the most tiles in your color.",
+    start = function(S) S.fill(1); addBot(S, paintStep); race(S, ({ 30, 40, 45, 60 })[S.diff], "Paint!") end,
+    stand = paintStep })
+
+local function coin(S)
+    local x, y = rand(0, S.w - 1), rand(0, S.h - 1)
+    S.data.goal = { x = x, y = y }
+    S.set(x, y, YELLOW)
+end
+local function coinStep(S, x, y, who)
+    if S.get(x, y) == YELLOW then
+        S.set(x, y, (x + y) % 2 == 0 and 11 or 0)
+        S.point(who, 1)
+        coin(S)
+    end
+end
+add({ id = "coins", name = "Coin Rush", cat = "Arena", sizes = ARENA, help = "Grab the gold tiles first.",
+    start = function(S) checker(S, 11, 0); coin(S); addBot(S, coinStep); race(S, 40, "Grab coins") end,
+    stand = coinStep })
+
+add({ id = "lava", name = "Floor is Lava", cat = "Arena", sizes = ARENA, help = "Leave the orange tiles before they turn red.",
+    start = function(S)
+        checker(S, 11, 1)
+        local wave = 0
+        local function nextWave()
+            wave = wave + 1
+            checker(S, 11, 1)
+            local hot = {}
+            local share = ({ 0.25, 0.4, 0.55, 0.7 })[S.diff]
+            for y = 0, S.h - 1 do for x = 0, S.w - 1 do
+                if rand() < share then table.insert(hot, { x, y }); S.set(x, y, ORANGE) end
+            end end
+            status("Wave " .. wave .. ": move off the orange!")
+            S.after(({ 4, 3, 2.2, 1.6 })[S.diff], function()
+                for _, c in ipairs(hot) do S.set(c[1], c[2], RED) end
+                for _, p in ipairs(S.players()) do
+                    join(S, p.name)
+                    if S.get(p.x, p.y) == RED then S.eliminate(p.name) end
+                end
+                S.after(1.5, function() if not S.over then nextWave() end end)
+            end)
+        end
+        S.after(2, nextWave)
+    end,
+    stand = function() end })
+
+add({ id = "king", name = "King of the Tile", cat = "Arena", sizes = ARENA, help = "Hold the gold tile to score. First to 20.",
+    start = function(S)
+        checker(S, 11, 0)
+        local function move()
+            if S.data.goal then S.set(S.data.goal.x, S.data.goal.y, 0) end
+            coin(S)
+        end
+        move()
+        S.every(({ 8, 6, 4, 3 })[S.diff], move)
+        addBot(S, function() end)
+        S.every(1, function()
+            for _, p in ipairs(S.players()) do
+                if S.data.goal and p.x == S.data.goal.x and p.y == S.data.goal.y then
+                    local score = S.point(p.name, 1)
+                    status(S.scoreText())
+                    if score >= 20 then S.finish(p.name .. " is king", p.name) end
+                end
+            end
+        end)
+    end,
+    stand = function() end })
+
+add({ id = "meteor", name = "Meteor Dodge", cat = "Arena", sizes = ARENA, help = "Meteors flash orange, then hit.",
+    start = function(S)
+        S.fill(11)
+        S.every(({ 0.9, 0.6, 0.4, 0.25 })[S.diff], function()
+            local x, y = rand(0, S.w - 1), rand(0, S.h - 1)
+            local players = S.players()
+            if #players > 0 and rand() < 0.35 then local p = players[rand(1, #players)]; x, y = p.x, p.y end
+            S.set(x, y, ORANGE)
+            S.after(({ 1.3, 1, 0.8, 0.6 })[S.diff], function()
+                S.set(x, y, RED)
+                for _, p in ipairs(S.players()) do
+                    join(S, p.name)
+                    if p.x == x and p.y == y then S.eliminate(p.name) end
+                end
+                S.after(0.5, function() S.set(x, y, 11) end)
+            end)
+        end)
+    end,
+    stand = function(S, x, y, who) join(S, who) end })
+
+add({ id = "redlight", name = "Red Light Green Light", cat = "Arena", sizes = ARENA,
+    help = "Reach the far side. Moving on red puts you out.",
+    start = function(S)
+        S.data.red = false
+        cursor.x, cursor.y = math.floor(S.w / 2), S.h - 1
+        local function paintAll() S.fill(S.data.red and RED or GREEN); for x = 0, S.w - 1 do S.set(x, 0, YELLOW) end end
+        local function flip()
+            S.data.red = not S.data.red
+            paintAll()
+            status(S.data.red and "RED LIGHT, freeze!" or "GREEN LIGHT, go!")
+            S.data.still = nil
+            if S.data.red then
+                S.after(0.7, function()
+                    S.data.still = {}
+                    for _, p in ipairs(S.players()) do S.data.still[p.name] = p.pos or (p.y * S.w + p.x) end
+                end)
+            end
+            S.after(S.data.red and rand(2, 3) or math.max(1.2, rand(3, 5) - S.diff * 0.5), flip)
+        end
+        paintAll()
+        S.after(2.5, flip)
+    end,
+    stand = function(S, x, y, who) join(S, who); if y == 0 then S.finish(who .. " made it across", who) end end,
+    tick = function(S)
+        if not (S.data.red and S.data.still) then return end
+        for _, p in ipairs(S.players()) do
+            local was = S.data.still[p.name]
+            if was and not S.out[p.name] then
+                local moved
+                if p.pos then moved = (p.pos - was).Magnitude > 1.5 else moved = (p.y * S.w + p.x) ~= was end
+                if moved then S.eliminate(p.name) end
+            end
+        end
+    end })
+
+-- ══ BOARD GAMES ═══════════════════════════════════════════════
+local DIRS4 = { { 1, 0 }, { 0, 1 }, { 1, 1 }, { 1, -1 } }
+local function run_(S, x, y, c, dx, dy)
+    local n = 1
+    for _, way in ipairs({ 1, -1 }) do
+        local k = 1
+        while S.get(x + dx * k * way, y + dy * k * way) == c do n = n + 1; k = k + 1 end
+    end
+    return n
+end
+local function makes(S, x, y, c, need)
+    for _, d in ipairs(DIRS4) do if run_(S, x, y, c, d[1], d[2]) >= need then return true end end
+    return false
+end
+-- which side may move: the first two people to press become the two players
+local function turnOk(S, who)
+    S.data.seats = S.data.seats or {}
+    local turn = S.data.turn
+    if not S.data.seats[turn] then
+        if not opt.bot and S.data.seats[3 - turn] == who and board.built then return false end
+        S.data.seats[turn] = who
+    end
+    if opt.bot then return turn == 1 end
+    return (not board.built) or S.data.seats[turn] == who
+end
+-- after a move: win, draw, or pass the turn (and let the bot answer)
+local function after_(S, x, y, who, need, full, botMove)
+    local c = S.get(x, y)
+    if makes(S, x, y, c, need) then
+        local name = (opt.bot and S.data.turn == 2) and "Bot" or who
+        S.finish(name .. " wins", name)
+    elseif full(S) then S.finish("Draw")
+    else
+        S.data.turn = 3 - S.data.turn
+        status(S.data.turn == 1 and "Red's turn" or "Blue's turn")
+        if opt.bot and S.data.turn == 2 then S.after(0.4, function() botMove(S) end) end
+    end
+end
+local function noEmpty(S)
+    for i = 1, S.w * S.h do if S.board.cells[i] == 0 then return false end end
+    return true
+end
+local MARK = { RED, BLUE }
+
+local function tttMove(S, x, y, who)
+    S.set(x, y, MARK[S.data.turn])
+    after_(S, x, y, who, 3, noEmpty, function()
+        local function find(c)
+            for by = 0, 2 do for bx = 0, 2 do if S.get(bx, by) == 0 and makes(S, bx, by, c, 3) then return bx, by end end end
+        end
+        local bx, by
+        if rand() < ({ 0.2, 0.6, 0.9, 1 })[S.diff] then
+            bx, by = find(BLUE)
+            if not bx then bx, by = find(RED) end
+            if not bx and S.diff >= 3 and S.get(1, 1) == 0 then bx, by = 1, 1 end
+            if not bx and S.diff == 4 then
+                for _, c in ipairs({ { 0, 0 }, { 2, 2 }, { 2, 0 }, { 0, 2 } }) do
+                    if S.get(c[1], c[2]) == 0 then bx, by = c[1], c[2]; break end
+                end
+            end
+        end
+        while not bx or S.get(bx, by) ~= 0 do bx, by = rand(0, 2), rand(0, 2) end
+        tttMove(S, bx, by, "Bot")
+    end)
+end
+add({ id = "ttt", name = "Tic-Tac-Toe", cat = "Board", size = { 3, 3 }, dwell = true, help = "Three in a row.",
+    start = function(S) S.data.turn = 1 end,
+    press = function(S, x, y, who) if S.get(x, y) == 0 and turnOk(S, who) then tttMove(S, x, y, who) end end })
+
+local function dropRow(S, x)
+    for y = S.h - 1, 0, -1 do if S.get(x, y) == 0 then return y end end
+    return nil
+end
+local function c4Move(S, x, who)
+    local y = dropRow(S, x)
+    if not y then return end
+    S.set(x, y, MARK[S.data.turn])
+    after_(S, x, y, who, 4, noEmpty, function()
+        local best, top = nil, -1e9
+        for col = 0, S.w - 1 do
+            local row = dropRow(S, col)
+            if row then
+                local score = rand() * ({ 30, 8, 2, 0.5 })[S.diff] - math.abs(col - (S.w - 1) / 2)
+                if makes(S, col, row, BLUE, 4) then score = score + 1000
+                elseif makes(S, col, row, RED, 4) then score = score + 500
+                elseif S.diff >= 3 and row > 0 and makes(S, col, row - 1, RED, 4) then score = score - 300 end
+                for _, d in ipairs(DIRS4) do score = score + run_(S, col, row, BLUE, d[1], d[2]) * 2 end
+                if score > top then best, top = col, score end
+            end
+        end
+        if best then c4Move(S, best, "Bot") end
+    end)
+end
+add({ id = "connect", name = "Connect Four", cat = "Board", size = { 7, 6 }, dwell = true, help = "Drop chips, make four.",
+    start = function(S) S.data.turn = 1 end,
+    press = function(S, x, y, who) if dropRow(S, x) and turnOk(S, who) then c4Move(S, x, who) end end })
+
+local function fiveMove(S, x, y, who)
+    S.set(x, y, MARK[S.data.turn])
+    after_(S, x, y, who, 5, noEmpty, function()
+        local best, top = nil, -1
+        for by = 0, S.h - 1 do for bx = 0, S.w - 1 do
+            if S.get(bx, by) == 0 then
+                local score = rand() * ({ 60, 12, 3, 1 })[S.diff]
+                for _, d in ipairs(DIRS4) do
+                    local mine_, theirs = run_(S, bx, by, BLUE, d[1], d[2]), run_(S, bx, by, RED, d[1], d[2])
+                    score = score + 8 ^ math.min(mine_, 5) + 0.9 * 8 ^ math.min(theirs, 5)
+                end
+                if score > top then best, top = { bx, by }, score end
+            end
+        end end
+        if best then fiveMove(S, best[1], best[2], "Bot") end
+    end)
+end
+add({ id = "five", name = "Five in a Row", cat = "Board", sizes = { { 9, 9 }, { 11, 11 }, { 13, 13 } }, dwell = true,
+    help = "Gomoku: line up five.",
+    start = function(S) S.data.turn = 1 end,
+    press = function(S, x, y, who) if S.get(x, y) == 0 and turnOk(S, who) then fiveMove(S, x, y, who) end end })
+
+local DIRS8 = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 }, { 1, 1 }, { -1, -1 }, { 1, -1 }, { -1, 1 } }
+local function flips(S, x, y, c)
+    local out = {}
+    if S.get(x, y) ~= 0 then return out end
+    for _, d in ipairs(DIRS8) do
+        local line, k = {}, 1
+        while true do
+            local v = S.get(x + d[1] * k, y + d[2] * k)
+            if v == (c == RED and BLUE or RED) then table.insert(line, { x + d[1] * k, y + d[2] * k }); k = k + 1
+            else
+                if v == c then for _, cell in ipairs(line) do table.insert(out, cell) end end
+                break
+            end
+        end
+    end
+    return out
+end
+local function othMoves(S, c)
+    local out = {}
+    for y = 0, S.h - 1 do for x = 0, S.w - 1 do
+        if S.get(x, y) == 0 then
+            local f = flips(S, x, y, c)
+            if #f > 0 then table.insert(out, { x = x, y = y, n = #f }) end
+        end
+    end end
+    return out
+end
+local function othMove(S, x, y, who)
+    local c = MARK[S.data.turn]
+    local taken = flips(S, x, y, c)
+    if #taken == 0 then return end
+    S.set(x, y, c)
+    for _, cell in ipairs(taken) do S.set(cell[1], cell[2], c) end
+    local red, blue = 0, 0
+    for i = 1, S.w * S.h do
+        if S.board.cells[i] == RED then red = red + 1 elseif S.board.cells[i] == BLUE then blue = blue + 1 end
+    end
+    local nextTurn = 3 - S.data.turn
+    if #othMoves(S, MARK[nextTurn]) == 0 then nextTurn = S.data.turn end
+    if #othMoves(S, MARK[nextTurn]) == 0 then
+        local winner = red > blue and (S.data.seats[1] or LPl.Name) or (blue > red and (opt.bot and "Bot" or S.data.seats[2]) or nil)
+        S.finish("Red " .. red .. " · Blue " .. blue, winner)
+        return
+    end
+    S.data.turn = nextTurn
+    status((nextTurn == 1 and "Red" or "Blue") .. "'s turn · " .. red .. " to " .. blue)
+    if opt.bot and nextTurn == 2 then
+        S.after(0.5, function()
+            local best, top = nil, -1e9
+            for _, m in ipairs(othMoves(S, BLUE)) do
+                local score = m.n + rand() * ({ 20, 6, 1, 0.1 })[S.diff]
+                local edgeX, edgeY = m.x == 0 or m.x == S.w - 1, m.y == 0 or m.y == S.h - 1
+                if S.diff >= 2 and edgeX and edgeY then score = score + 50 elseif S.diff >= 3 and (edgeX or edgeY) then score = score + 5 end
+                if score > top then best, top = m, score end
+            end
+            if best then othMove(S, best.x, best.y, "Bot") end
+        end)
+    end
+end
+add({ id = "othello", name = "Othello", cat = "Board", size = { 8, 8 }, dwell = true, help = "Trap the other color to flip it.",
+    start = function(S)
+        S.data.turn, S.data.seats = 1, {}
+        S.set(3, 3, RED); S.set(4, 4, RED); S.set(3, 4, BLUE); S.set(4, 3, BLUE)
+    end,
+    press = function(S, x, y, who) if S.get(x, y) == 0 and turnOk(S, who) then othMove(S, x, y, who) end end })
+
+-- ══ PUZZLES ═══════════════════════════════════════════════════
+local function toggle(S, x, y)
+    for _, d in ipairs({ { 0, 0 }, { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+        local v = S.get(x + d[1], y + d[2])
+        if v then S.set(x + d[1], y + d[2], v == YELLOW and 11 or YELLOW) end
+    end
+end
+add({ id = "lights", name = "Lights Out", cat = "Puzzle", sizes = { { 3, 3 }, { 5, 5 }, { 7, 7 } }, dwell = true,
+    help = "Turn every light off.",
+    start = function(S)
+        S.fill(11)
+        for _ = 1, ({ 3, 6, 12, 24 })[S.diff] do toggle(S, rand(0, S.w - 1), rand(0, S.h - 1)) end
+        S.set(0, 0, S.get(0, 0)); S.data.moves = 0
+    end,
+    press = function(S, x, y, who)
+        toggle(S, x, y)
+        S.data.moves = S.data.moves + 1
+        for i = 1, S.w * S.h do if S.board.cells[i] == YELLOW then status("Moves: " .. S.data.moves); return end end
+        record(S.def.name, who, S.data.moves, true)
+        S.finish("Solved in " .. S.data.moves .. " moves", who)
+    end })
+
+local PADS = { RED, BLUE, GREEN, YELLOW }
+local DIM = { 12, 8, 11, 3 }
+add({ id = "simon", name = "Simon Says", cat = "Puzzle", size = { 2, 2 }, dwell = true, help = "Repeat the flashing colors.",
+    start = function(S)
+        S.data.seq = {}
+        local function rest() for i = 0, 3 do S.set(i % 2, math.floor(i / 2), DIM[i + 1]) end end
+        S.data.rest = rest
+        function S.data.nextRound()
+            table.insert(S.data.seq, rand(1, 4))
+            S.data.at, S.data.listening = 1, false
+            status("Watch: round " .. #S.data.seq)
+            local gap = ({ 0.8, 0.6, 0.45, 0.3 })[S.diff]
+            for n, pad in ipairs(S.data.seq) do
+                S.after(n * gap, function() S.set((pad - 1) % 2, math.floor((pad - 1) / 2), PADS[pad]) end)
+                S.after(n * gap + gap * 0.6, rest)
+            end
+            S.after((#S.data.seq + 1) * gap, function() S.data.listening = true; status("Your turn") end)
+        end
+        rest()
+        S.after(0.5, S.data.nextRound)
+    end,
+    press = function(S, x, y, who)
+        if not S.data.listening then return end
+        local pad = y * 2 + x + 1
+        S.set(x, y, PADS[pad])
+        S.after(0.25, S.data.rest)
+        if pad ~= S.data.seq[S.data.at] then
+            record(S.def.name, who, #S.data.seq - 1)
+            S.finish("Wrong pad. You reached " .. (#S.data.seq - 1))
+            return
+        end
+        S.data.at = S.data.at + 1
+        if S.data.at > #S.data.seq then S.data.listening = false; S.after(0.8, S.data.nextRound) end
+    end })
+
+add({ id = "memory", name = "Memory Match", cat = "Puzzle", sizes = { { 4, 3 }, { 4, 4 }, { 6, 4 } }, dwell = true,
+    help = "Flip two tiles, find the pairs.",
+    start = function(S)
+        local deck = {}
+        local faces = { 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 0 }
+        for i = 1, S.w * S.h / 2 do table.insert(deck, faces[i]); table.insert(deck, faces[i]) end
+        for i = #deck, 2, -1 do local j = rand(1, i); deck[i], deck[j] = deck[j], deck[i] end
+        S.data.deck, S.data.open, S.data.found, S.data.moves = deck, {}, 0, 0
+        S.fill(11)
+    end,
+    press = function(S, x, y, who)
+        local i = y * S.w + x + 1
+        if S.data.wait or S.get(x, y) ~= 11 then return end
+        S.set(x, y, S.data.deck[i])
+        table.insert(S.data.open, { x, y, i })
+        if #S.data.open < 2 then return end
+        local a, b = S.data.open[1], S.data.open[2]
+        S.data.open, S.data.moves = {}, S.data.moves + 1
+        if S.data.deck[a[3]] == S.data.deck[b[3]] then
+            S.data.found = S.data.found + 1
+            status("Pair found! " .. S.data.found .. "/" .. (S.w * S.h / 2))
+            if S.data.found == S.w * S.h / 2 then
+                record(S.def.name, who, S.data.moves, true)
+                S.finish("All pairs in " .. S.data.moves .. " tries", who)
+            end
+        else
+            S.data.wait = true
+            S.after(({ 1.6, 1.1, 0.8, 0.5 })[S.diff], function()
+                S.set(a[1], a[2], 11); S.set(b[1], b[2], 11); S.data.wait = false
+            end)
+        end
+    end })
+
+local function around(S, x, y, fn)
+    for _, d in ipairs(DIRS8) do if S.get(x + d[1], y + d[2]) then fn(x + d[1], y + d[2]) end end
+end
+local function reveal(S, x, y)
+    local i = y * S.w + x + 1
+    if S.data.open[i] then return end
+    S.data.open[i] = true
+    S.data.left = S.data.left - 1
+    local n = 0
+    around(S, x, y, function(a, b) if S.data.mine[b * S.w + a + 1] then n = n + 1 end end)
+    S.labels[i] = n > 0 and tostring(n) or ""
+    S.set(x, y, ({ [0] = 1, BLUE, GREEN, RED, PURPLE, 12, CYAN, 10, 10 })[n])
+    if n == 0 then around(S, x, y, function(a, b) reveal(S, a, b) end) end
+end
+add({ id = "mines", name = "Minesweeper", cat = "Puzzle", sizes = { { 8, 8 }, { 10, 10 }, { 12, 12 } }, dwell = true,
+    help = "Numbers count nearby mines. A button = flag mode.",
+    start = function(S) S.fill(11); S.data.mine, S.data.open, S.data.flag = {}, {}, false end,
+    press = function(S, x, y, who)
+        local i = y * S.w + x + 1
+        if S.data.open[i] then return end
+        if S.data.flag then
+            local on = S.get(x, y) == ORANGE
+            S.set(x, y, on and 11 or ORANGE)
+            S.labels[i] = on and "" or "⚑"
+            return
+        end
+        if not S.data.left then
+            local mines, placed = math.floor(S.w * S.h * ({ 0.1, 0.15, 0.2, 0.25 })[S.diff]), 0
+            while placed < mines do
+                local mx, my = rand(0, S.w - 1), rand(0, S.h - 1)
+                local j = my * S.w + mx + 1
+                if not S.data.mine[j] and (math.abs(mx - x) > 1 or math.abs(my - y) > 1) then S.data.mine[j] = true; placed = placed + 1 end
+            end
+            S.data.left, S.data.started = S.w * S.h - mines, S.t
+        end
+        if S.data.mine[i] then
+            for j in pairs(S.data.mine) do
+                S.set((j - 1) % S.w, math.floor((j - 1) / S.w), RED); S.labels[j] = "✸"
+            end
+            S.finish("Boom. Try again")
+            return
+        end
+        reveal(S, x, y)
+        if S.data.left <= 0 then
+            local seconds = math.floor(S.t - S.data.started)
+            record(S.def.name, who, seconds, true)
+            S.finish("Field cleared in " .. seconds .. "s", who)
+        else status(S.data.left .. " safe tiles left") end
+    end,
+    key = function(S, k)
+        if k == "a" then S.data.flag = not S.data.flag; status(S.data.flag and "Flag mode ON" or "Flag mode off") end
+    end })
+
+add({ id = "flood", name = "Flood It", cat = "Puzzle", sizes = { { 8, 8 }, { 10, 10 }, { 14, 14 } }, dwell = true,
+    help = "Tap a color to flood from the top-left corner.",
+    start = function(S)
+        local colors = { RED, ORANGE, YELLOW, GREEN, BLUE, PURPLE }
+        S.data.count = ({ 4, 5, 6, 6 })[S.diff]
+        for y = 0, S.h - 1 do for x = 0, S.w - 1 do S.set(x, y, colors[rand(1, S.data.count)]) end end
+        S.data.moves, S.data.limit = 0, math.floor((S.w + S.h) * S.data.count / 5 + (S.diff < 4 and 3 or 0))
+    end,
+    press = function(S, x, y, who)
+        local to, from = S.get(x, y), S.get(0, 0)
+        if to == from then return end
+        local queue, seen = { { 0, 0 } }, {}
+        while #queue > 0 do
+            local at = table.remove(queue)
+            local key_ = at[2] * S.w + at[1]
+            if not seen[key_] and S.get(at[1], at[2]) == from then
+                seen[key_] = true
+                S.set(at[1], at[2], to)
+                for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+                    table.insert(queue, { at[1] + d[1], at[2] + d[2] })
+                end
+            end
+        end
+        S.data.moves = S.data.moves + 1
+        local all = true
+        for i = 1, S.w * S.h do if S.board.cells[i] ~= to then all = false; break end end
+        if all then
+            record(S.def.name, who, S.data.moves, true)
+            S.finish("Flooded in " .. S.data.moves .. " moves", who)
+        elseif S.data.moves >= S.data.limit then S.finish("Out of moves")
+        else status("Moves " .. S.data.moves .. "/" .. S.data.limit) end
+    end })
+
+add({ id = "whack", name = "Whack-a-Block", cat = "Puzzle", size = { 4, 4 }, help = "Tap or step on the red block. Fast.",
+    start = function(S)
+        S.fill(11); S.data.score = 0
+        local function mole()
+            if S.data.mole then S.set(S.data.mole[1], S.data.mole[2], 11) end
+            S.data.mole = { rand(0, 3), rand(0, 3) }
+            S.set(S.data.mole[1], S.data.mole[2], RED)
+        end
+        S.data.mole_ = mole
+        mole()
+        S.every(({ 1.6, 1.1, 0.8, 0.55 })[S.diff], mole)
+        race(S, 30, "Whack")
+    end,
+    press = function(S, x, y, who)
+        if S.data.mole and x == S.data.mole[1] and y == S.data.mole[2] then S.point(who, 1); S.data.mole_() end
+    end,
+    stand = function(S, x, y, who) S.def.press(S, x, y, who) end })
+
+add({ id = "react", name = "Reaction Test", cat = "Puzzle", size = { 3, 3 }, help = "Hit the green tile. 5 rounds.",
+    start = function(S)
+        S.data.times = {}
+        function S.data.arm()
+            S.fill(11); S.data.go = nil
+            status("Wait for green...")
+            S.after(1 + rand() * 2.5, function()
+                S.data.go = { rand(0, 2), rand(0, 2), os.clock() }
+                S.set(S.data.go[1], S.data.go[2], GREEN)
+            end)
+        end
+        S.data.arm()
+    end,
+    press = function(S, x, y, who)
+        local go = S.data.go
+        if not go or x ~= go[1] or y ~= go[2] then return end
+        local ms = math.floor((os.clock() - go[3]) * 1000)
+        table.insert(S.data.times, ms)
+        S.data.go = nil
+        if #S.data.times >= 5 then
+            local total = 0
+            for _, t in ipairs(S.data.times) do total = total + t end
+            local avg = math.floor(total / 5)
+            record(S.def.name, who, avg, true)
+            S.finish("Average " .. avg .. " ms", who)
+        else status(ms .. " ms"); S.after(0.8, S.data.arm) end
+    end })
+
+-- ══ ARCADE (use the D-pad) ════════════════════════════════════
+local function show2048(S)
+    local colors = { 1, 4, 3, 2, 9, 8, 7, 6, 5, 12, 10 }
+    for i = 1, 16 do
+        local v = S.data.grid[i]
+        S.labels[i] = v > 0 and tostring(2 ^ v) or ""
+        S.board.set((i - 1) % 4, math.floor((i - 1) / 4), v == 0 and 11 or colors[math.min(v, 11)])
+    end
+    S.board.version = S.board.version + 1
+end
+local function spawn2048(S)
+    local free = {}
+    for i = 1, 16 do if S.data.grid[i] == 0 then table.insert(free, i) end end
+    if #free > 0 then S.data.grid[free[rand(1, #free)]] = rand() < 0.9 and 1 or 2 end
+end
+local function slide(grid, dir)
+    local moved, gained = false, 0
+    for line = 0, 3 do
+        local cells = {}
+        for k = 0, 3 do
+            local x, y = k, line
+            if dir == "right" then x = 3 - k elseif dir == "up" then x, y = line, k elseif dir == "down" then x, y = line, 3 - k end
+            cells[#cells + 1] = y * 4 + x + 1
+        end
+        local values, out, merged = {}, {}, false
+        for _, i in ipairs(cells) do if grid[i] > 0 then table.insert(values, grid[i]) end end
+        for _, v in ipairs(values) do
+            if #out > 0 and out[#out] == v and not merged then
+                out[#out] = v + 1; gained = gained + 2 ^ (v + 1); merged = true
+            else table.insert(out, v); merged = false end
+        end
+        for k, i in ipairs(cells) do
+            local v = out[k] or 0
+            if grid[i] ~= v then moved = true end
+            grid[i] = v
+        end
+    end
+    return moved, gained
+end
+add({ id = "2048", name = "2048", cat = "Arcade", size = { 4, 4 }, help = "Slide and merge numbers.",
+    start = function(S)
+        S.data.grid, S.data.score = table.create(16, 0), 0
+        spawn2048(S); spawn2048(S); show2048(S)
+    end,
+    key = function(S, k)
+        if k == "a" then return end
+        local moved, gained = slide(S.data.grid, k)
+        if not moved then return end
+        S.data.score = S.data.score + gained
+        spawn2048(S); show2048(S)
+        status("Score " .. S.data.score)
+        record(S.def.name, LPl.Name, S.data.score)
+        for _, dir in ipairs({ "up", "down", "left", "right" }) do
+            if slide(table.clone(S.data.grid), dir) then return end
+        end
+        S.finish("No moves left. Score " .. S.data.score)
+    end })
+
+add({ id = "snake", name = "Snake", cat = "Arcade", sizes = { { 10, 10 }, { 12, 12 }, { 16, 16 } }, help = "Eat, grow, don't bite.",
+    start = function(S)
+        S.data.body = { { 2, 1 }, { 1, 1 } }
+        S.data.dir, S.data.want, S.data.score = { 1, 0 }, { 1, 0 }, 0
+        for _, c in ipairs(S.data.body) do S.set(c[1], c[2], GREEN) end
+        local function food()
+            local x, y
+            repeat x, y = rand(0, S.w - 1), rand(0, S.h - 1) until S.get(x, y) == 0
+            S.set(x, y, RED)
+        end
+        food()
+        S.every(({ 0.55, 0.38, 0.26, 0.18 })[S.diff], function()
+            local d, head = S.data.want, S.data.body[1]
+            S.data.dir = d
+            local x, y = head[1] + d[1], head[2] + d[2]
+            if S.diff == 1 then x, y = x % S.w, y % S.h end
+            local v = S.get(x, y)
+            if v == nil or v == GREEN or v == CYAN then
+                record(S.def.name, LPl.Name, S.data.score)
+                S.finish("Game over. Score " .. S.data.score)
+                return
+            end
+            S.set(head[1], head[2], GREEN)
+            table.insert(S.data.body, 1, { x, y })
+            if v == RED then
+                S.data.score = S.data.score + 1
+                status("Score " .. S.data.score)
+                S.set(x, y, CYAN); food()
+            else
+                local tail = table.remove(S.data.body)
+                S.set(tail[1], tail[2], 0)
+                S.set(x, y, CYAN)
+            end
+        end)
+    end,
+    key = function(S, k)
+        local m = MOVES[k]
+        if m and (m[1] ~= -S.data.dir[1] or m[2] ~= -S.data.dir[2]) then S.data.want = m end
+    end })
+
+add({ id = "pong", name = "Pong", cat = "Arcade", size = { 12, 12 }, help = "Left/right to move. Beat the bot to 5.",
+    start = function(S)
+        local d = S.data
+        d.me, d.bot, d.mine, d.theirs = 4, 4, 0, 0
+        local function serve() d.x, d.y, d.dx, d.dy = rand(3, 8), 6, rand() < 0.5 and 1 or -1, rand() < 0.5 and 1 or -1 end
+        local function paddles()
+            for x = 0, 11 do
+                S.set(x, 11, (x >= d.me and x < d.me + 3) and BLUE or 0)
+                S.set(x, 0, (x >= d.bot and x < d.bot + 3) and RED or 0)
+            end
+        end
+        d.paddles = paddles
+        serve(); paddles()
+        S.every(({ 0.4, 0.3, 0.22, 0.16 })[S.diff], function()
+            if rand() < ({ 0.4, 0.6, 0.8, 0.93 })[S.diff] then d.bot = math.clamp(d.bot + math.sign(d.x - d.bot - 1), 0, 9) end
+            S.set(d.x, d.y, 0)
+            if d.x + d.dx < 0 or d.x + d.dx > 11 then d.dx = -d.dx end
+            local nx, ny = d.x + d.dx, d.y + d.dy
+            if ny == 11 or ny == 0 then
+                local at = ny == 11 and d.me or d.bot
+                if nx >= at - 1 and nx <= at + 3 then d.dy = -d.dy; ny = d.y + d.dy
+                else
+                    if ny == 0 then d.mine = d.mine + 1 else d.theirs = d.theirs + 1 end
+                    status("You " .. d.mine .. " · Bot " .. d.theirs)
+                    if d.mine >= 5 then S.finish("You win " .. d.mine .. "-" .. d.theirs, LPl.Name)
+                    elseif d.theirs >= 5 then S.finish("Bot wins " .. d.theirs .. "-" .. d.mine) end
+                    serve(); paddles(); return
+                end
+            end
+            d.x, d.y = nx, ny
+            paddles()
+            S.set(d.x, d.y, 1)
+        end)
+    end,
+    key = function(S, k)
+        local m = MOVES[k]
+        if m and m[1] ~= 0 then S.data.me = math.clamp(S.data.me + m[1] * 2, 0, 9); S.data.paddles() end
+    end })
+
+add({ id = "breakout", name = "Breakout", cat = "Arcade", size = { 12, 12 }, help = "Break every brick.",
+    start = function(S)
+        local d = S.data
+        d.me, d.lives, d.left = 4, 3, 0
+        local rows = { RED, ORANGE, YELLOW, GREEN }
+        for y = 1, ({ 2, 3, 4, 4 })[S.diff] do for x = 0, 11 do S.set(x, y, rows[y]); d.left = d.left + 1 end end
+        d.x, d.y, d.dx, d.dy = 5, 9, 1, -1
+        function d.paddle() for x = 0, 11 do S.set(x, 11, (x >= d.me and x < d.me + 3) and BLUE or 0) end end
+        d.paddle()
+        S.every(({ 0.35, 0.26, 0.2, 0.15 })[S.diff], function()
+            S.set(d.x, d.y, 0)
+            if d.x + d.dx < 0 or d.x + d.dx > 11 then d.dx = -d.dx end
+            if d.y + d.dy < 0 then d.dy = -d.dy end
+            local nx, ny = d.x + d.dx, d.y + d.dy
+            local hit = S.get(nx, ny)
+            if ny == 11 then
+                if nx >= d.me - 1 and nx <= d.me + 3 then
+                    d.dy = -1; d.dx = nx < d.me + 1 and -1 or 1
+                    nx, ny = math.clamp(d.x + d.dx, 0, 11), d.y + d.dy
+                else
+                    d.lives = d.lives - 1
+                    status("Lives " .. d.lives)
+                    if d.lives <= 0 then S.finish("Out of lives"); return end
+                    d.x, d.y, d.dy = rand(2, 9), 7, -1
+                    return
+                end
+            elseif hit and hit ~= 0 then
+                S.set(nx, ny, 0); d.left = d.left - 1; d.dy = -d.dy
+                if d.left <= 0 then S.finish("Wall cleared!", LPl.Name); return end
+                return
+            end
+            d.x, d.y = nx, ny
+            d.paddle()
+            S.set(d.x, d.y, 1)
+        end)
+    end,
+    key = function(S, k)
+        local m = MOVES[k]
+        if m and m[1] ~= 0 then S.data.me = math.clamp(S.data.me + m[1] * 2, 0, 9); S.data.paddle() end
+    end })
+
+local PIECES = {
+    { c = CYAN, { 0, 0 }, { 1, 0 }, { 2, 0 }, { 3, 0 } }, { c = YELLOW, { 0, 0 }, { 1, 0 }, { 0, 1 }, { 1, 1 } },
+    { c = PURPLE, { 0, 0 }, { 1, 0 }, { 2, 0 }, { 1, 1 } }, { c = ORANGE, { 0, 0 }, { 1, 0 }, { 2, 0 }, { 0, 1 } },
+    { c = BLUE, { 0, 0 }, { 1, 0 }, { 2, 0 }, { 2, 1 } }, { c = GREEN, { 1, 0 }, { 2, 0 }, { 0, 1 }, { 1, 1 } },
+    { c = RED, { 0, 0 }, { 1, 0 }, { 1, 1 }, { 2, 1 } },
+}
+local function fits(S, cells, x, y)
+    for _, c in ipairs(cells) do
+        local px, py = x + c[1], y + c[2]
+        local i = S.board.index(px, py)
+        if not i or S.data.stack[i] then return false end
+    end
+    return true
+end
+local function drawPiece(S, on)
+    local p = S.data.piece
+    for _, c in ipairs(p.cells) do S.set(p.x + c[1], p.y + c[2], on and p.c or 0) end
+end
+local function newPiece(S)
+    local shape = PIECES[rand(1, #PIECES)]
+    local cells = {}
+    for i, c in ipairs(shape) do cells[i] = { c[1], c[2] } end
+    S.data.piece = { cells = cells, c = shape.c, x = 2, y = 0 }
+    if not fits(S, cells, 2, 0) then
+        record(S.def.name, LPl.Name, S.data.lines)
+        S.finish("Stacked out with " .. S.data.lines .. " lines")
+        return
+    end
+    drawPiece(S, true)
+end
+local function fall(S)
+    local p = S.data.piece
+    if fits(S, p.cells, p.x, p.y + 1) then drawPiece(S, false); p.y = p.y + 1; drawPiece(S, true); return end
+    for _, c in ipairs(p.cells) do S.data.stack[S.board.index(p.x + c[1], p.y + c[2])] = p.c end
+    for y = S.h - 1, 0, -1 do
+        local function full()
+            for x = 0, S.w - 1 do if not S.data.stack[y * S.w + x + 1] then return false end end
+            return true
+        end
+        while full() do
+            for row = y, 0, -1 do
+                for x = 0, S.w - 1 do
+                    local above = row > 0 and S.data.stack[(row - 1) * S.w + x + 1] or nil
+                    S.data.stack[row * S.w + x + 1] = above
+                    S.set(x, row, above or 0)
+                end
+            end
+            S.data.lines = S.data.lines + 1
+            status("Lines " .. S.data.lines)
+        end
+    end
+    newPiece(S)
+end
+add({ id = "blocks", name = "Block Drop", cat = "Arcade", sizes = { { 7, 12 }, { 8, 14 }, { 10, 16 } },
+    help = "Left/right/down, A rotates.",
+    start = function(S)
+        S.data.stack, S.data.lines = {}, 0
+        newPiece(S)
+        S.every(({ 0.8, 0.55, 0.38, 0.24 })[S.diff], function() fall(S) end)
+    end,
+    key = function(S, k)
+        local p = S.data.piece
+        if k == "down" then fall(S); return end
+        drawPiece(S, false)
+        if k == "a" or k == "up" then
+            local turned, lx = {}, math.huge
+            for i, c in ipairs(p.cells) do turned[i] = { -c[2], c[1] }; lx = math.min(lx, -c[2]) end
+            for _, c in ipairs(turned) do c[1] = c[1] - lx end
+            if fits(S, turned, p.x, p.y) then p.cells = turned end
+        elseif fits(S, p.cells, p.x + MOVES[k][1], p.y) then p.x = p.x + MOVES[k][1] end
+        drawPiece(S, true)
+    end })
+
+add({ id = "dodge", name = "Dodger", cat = "Arcade", sizes = { { 7, 10 }, { 9, 12 }, { 11, 14 } }, help = "Dodge the falling red blocks.",
+    start = function(S)
+        local d = S.data
+        d.me, d.rocks, d.score = math.floor(S.w / 2), {}, 0
+        S.set(d.me, S.h - 1, CYAN)
+        S.every(({ 0.4, 0.28, 0.2, 0.14 })[S.diff], function()
+            for i = #d.rocks, 1, -1 do
+                local r = d.rocks[i]
+                S.set(r[1], r[2], 0)
+                r[2] = r[2] + 1
+                if r[2] >= S.h then table.remove(d.rocks, i); d.score = d.score + 1; status("Dodged " .. d.score)
+                elseif r[2] == S.h - 1 and r[1] == d.me then
+                    record(S.def.name, LPl.Name, d.score); S.finish("Hit! You dodged " .. d.score); return
+                else S.set(r[1], r[2], RED) end
+            end
+            if rand() < 0.6 then local x = rand(0, S.w - 1); table.insert(d.rocks, { x, 0 }); S.set(x, 0, RED) end
+            S.set(d.me, S.h - 1, CYAN)
+        end)
+    end,
+    key = function(S, k)
+        local m = MOVES[k]
+        if m and m[1] ~= 0 then
+            S.set(S.data.me, S.h - 1, 0)
+            S.data.me = math.clamp(S.data.me + m[1], 0, S.w - 1)
+            S.set(S.data.me, S.h - 1, CYAN)
+        end
+    end })
+
+add({ id = "treasure", name = "Treasure Hunt", cat = "Party", sizes = ARENA,
+    help = "Red is close, blue is far. Find 5.",
+    start = function(S)
+        S.data.found = 0
+        function S.data.hide()
+            S.fill(11)
+            S.data.spot = { rand(0, S.w - 1), rand(0, S.h - 1) }
+        end
+        S.data.hide()
+    end,
+    stand = function(S, x, y, who)
+        if not S.data.spot or (x == 0 and y == 0 and S.t == 0) then return end
+        local far = math.max(math.abs(x - S.data.spot[1]), math.abs(y - S.data.spot[2]))
+        if far == 0 then
+            S.point(who, 1)
+            S.data.found = S.data.found + 1
+            showPopup("💰  " .. who .. " found treasure " .. S.data.found)
+            if S.data.found >= 5 then
+                local best, top = who, 0
+                for name, n in pairs(S.scores) do if n > top then best, top = name, n end end
+                S.finish(best .. " wins the hunt with " .. top, best)
+            else S.data.hide() end
+        else S.set(x, y, far == 1 and RED or (far == 2 and ORANGE or (far <= 4 and YELLOW or BLUE))) end
+    end })
+
+-- ══ QUIZ (built-in questions plus your own) ═══════════════════
+local BUILTIN = {
+    { "Who made The Chosen One?", "TomazDev", "Roblox", "Tramposo", "Nobody", 1 },
+    { "Who owns TCO Block Hub?", "Builderman", "Tramposo", "TomazDev", "Nobody", 2 },
+    { "What is 7 x 8?", "54", "63", "56", "48", 3 },
+    { "Which color is red plus blue?", "Green", "Orange", "Brown", "Purple", 4 },
+    { "How many sides does a cube have?", "6", "8", "4", "12", 1 },
+    { "Biggest planet?", "Mars", "Jupiter", "Earth", "Venus", 2 },
+}
+local QUAD = { RED, BLUE, GREEN, YELLOW }
+add({ id = "quiz", name = "Quiz Show", cat = "Party", size = { 2, 2 }, help = "Stand on A, B, C or D.",
+    start = function(S)
+        local deck = {}
+        for _, q in ipairs(#data.quiz >= 1 and data.quiz or BUILTIN) do table.insert(deck, q) end
+        for i = #deck, 2, -1 do local j = rand(1, i); deck[i], deck[j] = deck[j], deck[i] end
+        for i = 0, 3 do S.set(i % 2, math.floor(i / 2), QUAD[i + 1]); S.labels[i + 1] = ({ "A", "B", "C", "D" })[i + 1] end
+        local n = 0
+        local function ask()
+            n = n + 1
+            local q = deck[n]
+            if not q or n > 10 then
+                local best, top = nil, 0
+                for who, v in pairs(S.scores) do if v > top then best, top = who, v end end
+                S.finish(best and (best .. " wins the quiz, " .. top .. " right") or "Quiz over", best)
+                return
+            end
+            S.data.q, S.data.picks, S.data.open = q, {}, true
+            for i = 0, 3 do S.set(i % 2, math.floor(i / 2), QUAD[i + 1]); S.labels[i + 1] = ({ "A ", "B ", "C ", "D " })[i + 1] .. q[i + 2] end
+            S.board.version = S.board.version + 1
+            status(q[1])
+            showPopup("❓  " .. q[1])
+            if opt.announce then W.say(q[1] .. "  A) " .. q[2] .. "  B) " .. q[3] .. "  C) " .. q[4] .. "  D) " .. q[5]) end
+            S.after(({ 15, 12, 9, 6 })[S.diff], function()
+                S.data.open = false
+                if board.built then
+                    S.data.picks = {}
+                    for _, p in ipairs(S.players()) do S.data.picks[p.name] = p.y * 2 + p.x + 1 end
+                end
+                for who, pick in pairs(S.data.picks) do if pick == q[6] then S.point(who, 1) end end
+                for i = 0, 3 do if i + 1 ~= q[6] then S.set(i % 2, math.floor(i / 2), 11) end end
+                status("Answer: " .. q[q[6] + 1] .. (next(S.scores) and ("  ·  " .. S.scoreText()) or ""))
+                S.after(2.5, ask)
+            end)
+        end
+        ask()
+    end,
+    press = function(S, x, y, who) if S.data.open and not board.built then S.data.picks[who] = y * 2 + x + 1; status("Locked in " .. ({ "A", "B", "C", "D" })[y * 2 + x + 1]) end end })
+
+-- ══ MAKE YOUR OWN: a painted board plus rules ═════════════════
+local TRIGGERS = { "Step on", "Every 3s", "Every 8s" }
+local ACTIONS = { "Turn into", "Vanish", "Come back", "+1 point", "Out", "Win", "Random tile to", "Move gold", "Say" }
+local maker = { name = "My game", w = 8, h = 8, cells = {}, rules = {}, goal = 10 }
+for i = 1, 144 do maker.cells[i] = 0 end
+local function runRule(S, rule, x, y, who)
+    local action = ACTIONS[rule.a]
+    if action == "Turn into" then
+        if x then S.set(x, y, rule.to)
+        else for yy = 0, S.h - 1 do for xx = 0, S.w - 1 do if S.get(xx, yy) == rule.c then S.set(xx, yy, rule.to) end end end end
+    elseif action == "Vanish" then
+        if x then S.after(0.8, function() S.board.hide(x, y) end)
+        else for yy = 0, S.h - 1 do for xx = 0, S.w - 1 do if S.get(xx, yy) == rule.c then S.board.hide(xx, yy) end end end end
+    elseif action == "Come back" then S.board.showAll()
+    elseif action == "+1 point" and who then
+        local score = S.point(who, 1)
+        status(S.scoreText())
+        if score >= S.data.goal then S.finish(who .. " reached " .. score, who) end
+    elseif action == "Out" and who then join(S, who); S.eliminate(who)
+    elseif action == "Win" and who then S.finish(who .. " wins", who)
+    elseif action == "Random tile to" or action == "Move gold" then
+        if action == "Move gold" then
+            for yy = 0, S.h - 1 do for xx = 0, S.w - 1 do if S.get(xx, yy) == YELLOW then S.set(xx, yy, 0) end end end
+        end
+        S.set(rand(0, S.w - 1), rand(0, S.h - 1), action == "Move gold" and YELLOW or rule.to)
+    elseif action == "Say" then status((who and (who .. " ") or "") .. "touched " .. W.NAMES[rule.c]) end
+end
+local function playCustom(def_)
+    local def = { id = "custom", name = def_.name, cat = "Yours", size = { def_.w, def_.h }, help = "Your own game.",
+        start = function(S)
+            S.data.goal = def_.goal
+            for y = 0, S.h - 1 do for x = 0, S.w - 1 do S.set(x, y, def_.cells[y * S.w + x + 1] or 0) end end
+            for _, rule in ipairs(def_.rules) do
+                if rule.t > 1 then S.every(rule.t == 2 and 3 or 8, function() runRule(S, rule) end) end
+            end
+        end,
+        stand = function(S, x, y, who)
+            join(S, who)
+            local color = S.get(x, y)
+            for _, rule in ipairs(def_.rules) do
+                if S.over then break end
+                if rule.t == 1 and rule.c == color and not S.board.hidden[y * S.w + x + 1] then runRule(S, rule, x, y, who) end
+            end
+        end }
+    start(def)
+end
+local function preset(kind)
+    maker = { name = kind, w = 8, h = 8, cells = {}, rules = {}, goal = 8 }
+    for i = 1, 64 do maker.cells[i] = 0 end
+    if kind == "Minefield" then
+        for _ = 1, 12 do maker.cells[rand(9, 56)] = 12 end
+        for x = 1, 8 do maker.cells[x] = GREEN end
+        maker.rules = { { t = 1, c = 12, a = 5, to = 0 }, { t = 1, c = GREEN, a = 6, to = 0 } }
+    elseif kind == "Collector" then
+        maker.cells[28] = YELLOW
+        maker.rules = { { t = 1, c = YELLOW, a = 4, to = 0 }, { t = 1, c = YELLOW, a = 8, to = 0 } }
+    else
+        for i = 1, 64 do maker.cells[i] = BLUE end
+        maker.rules = { { t = 1, c = BLUE, a = 1, to = ORANGE }, { t = 1, c = ORANGE, a = 2, to = 0 }, { t = 3, c = ORANGE, a = 2, to = 0 },
+            { t = 2, c = BLUE, a = 7, to = RED }, { t = 1, c = RED, a = 5, to = 0 } }
+    end
+end
+
+-- ══ WINDOW ════════════════════════════════════════════════════
+win = Hub.kit.window({ name = "GameStudio", title = "🎮 GAME STUDIO", w = 460, h = 420,
+    pages = { "Games", "Play", "Options", "Make", "Quiz", "Scores" }, onStop = function() stop("Stopped") end,
+    foot = { { "▶ Start / Restart", function()
+        if selected and selected.id ~= "custom" then start(selected); win.open("Play")
+        elseif selected then playCustom(maker); win.open("Play")
+        else showPopup("⚠️  Pick a game first") end
+    end, PAL.on }, { "🧱 Build board", function()
+        if not board then showPopup("⚠️  Start a game first"); return end
+        if board.built then showPopup("⚠️  Board is already built"); return end
+        local def = G and G.def or selected
+        status("Building the board...")
+        board.build(opt.lift, function()
+            status("Board built. Restarting on blocks")
+            if def.id == "custom" then playCustom(maker) else start(def) end
+        end)
+    end, PAL.pillSel }, { "🗑 Remove board", function()
+        stop("Board removed")
+        if board then board.remove(); board = nil end
+    end, PAL.off } } })
+
+local gp, pp, op, mp, qp, sp = win.pages.Games, win.pages.Play, win.pages.Options, win.pages.Make, win.pages.Quiz, win.pages.Scores
+local CATS = { { "Arena", "🏟  Arena: stand on the tiles", PAL.on }, { "Board", "♟  Board games", PAL.pillSel },
+    { "Puzzle", "🧩  Puzzles and reflexes", PAL.row or PAL.rowA }, { "Arcade", "🕹  Arcade (D-pad)", PAL.pill },
+    { "Party", "🎉  Party", PAL.on } }
+for _, cat in ipairs(CATS) do
+    gp.section(cat[2])
+    local addCell = gp.grid(140, 28)
+    for _, def in ipairs(list) do
+        if def.cat == cat[1] then
+            addCell(def.name, function() start(def); win.open("Play") end, cat[3])
+        end
+    end
+end
+
+-- play page: screen on the left, D-pad on the right
+local row = pp.custom(222)
+local screenHost = Hub.kit.make("Frame", row, { Size = UDim2.fromOffset(222, 222), BackgroundTransparency = 1 })
+screen = W.screen(screenHost, 222, tap)
+local function pad(label, name, x, y)
+    Hub.kit.button(row, label, function() key(name) end, PAL.pill, UDim2.fromOffset(60, 52), UDim2.new(1, -196 + x * 64, 0, 58 + y * 56))
+end
+pad("▲", "up", 1, 0); pad("◀", "left", 0, 1); pad("A", "a", 1, 1); pad("▶", "right", 2, 1); pad("▼", "down", 1, 2)
+local title = Hub.kit.make("TextLabel", row, { Position = UDim2.new(1, -196, 0, 0), Size = UDim2.fromOffset(188, 54),
+    BackgroundTransparency = 1, Text = "", TextWrapped = true, TextColor3 = PAL.muted, Font = Enum.Font.Gotham, TextSize = 11 })
+local info = pp.note("", 30)
+
+op.cycle("Difficulty: ", DIFF, function() return opt.diff end, function(v) opt.diff = v; save() end)
+op.cycle("Board size: ", SIZES, function() return opt.size end, function(v) opt.size = v; save() end)
+op.toggle("Play against the bot", function() return opt.bot end, function(v) opt.bot = v; save() end)
+op.toggle("Announce results in chat", function() return opt.announce end, function(v) opt.announce = v; save() end)
+op.slider("Board height", function() return opt.lift end, function(v) opt.lift = v; save() end, 0, 6, 1)
+op.note("Changes apply on the next Start. Higher boards drop players further when tiles vanish. "
+    .. "To swap size, remove the old board first.", 44)
+
+-- make page
+local brush, editing = BLUE, { t = 1, c = BLUE, a = 1, to = RED }
+mp.section("1. Paint your board")
+mp.swatches((function() local t = {} for i = 0, 12 do t[#t + 1] = W.colors[i] end return t end)(), function(color)
+    for i = 0, 12 do if W.colors[i] == color then brush = i end end
+    win.refresh()
+end)
+local brushNote = mp.note("", 16)
+local makeHost = mp.custom(240)
+local makeBoard_ = W.board(8, 8, false)
+local makeScreen = W.screen(makeHost, 240, function(x, y)
+    maker.cells[y * maker.w + x + 1] = brush
+    win.refresh()
+end)
+mp.cycle("Size: ", { "6×6", "8×8", "12×12" }, function() return maker.w == 6 and 1 or (maker.w == 8 and 2 or 3) end, function(v)
+    local n = ({ 6, 8, 12 })[v]
+    maker.w, maker.h, maker.cells = n, n, {}
+    for i = 1, n * n do maker.cells[i] = 0 end
+    makeBoard_ = W.board(n, n, false)
+end)
+mp.section("2. Add rules")
+mp.cycle("When: ", TRIGGERS, function() return editing.t end, function(v) editing.t = v end)
+mp.cycle("Color: ", W.NAMES, function() return math.max(editing.c, 1) end, function(v) editing.c = v end)
+mp.cycle("Do: ", ACTIONS, function() return editing.a end, function(v) editing.a = v end)
+mp.cycle("New color: ", W.NAMES, function() return math.max(editing.to, 1) end, function(v) editing.to = v end)
+mp.slider("Points to win", function() return maker.goal end, function(v) maker.goal = v end, 3, 30, 1)
+mp.buttons({ { "➕ Add rule", function()
+    if #maker.rules >= 8 then showPopup("⚠️  8 rules max"); return end
+    table.insert(maker.rules, table.clone(editing)); win.refresh()
+end, PAL.on }, { "🧹 Clear rules", function() table.clear(maker.rules); win.refresh() end, PAL.off } })
+local rulesNote = mp.note("", 96)
+mp.section("3. Play, save and share")
+mp.buttons({ { "▶ Play it", function() selected = { id = "custom" }; playCustom(maker); win.open("Play") end, PAL.on },
+    { "💾 Save", function()
+        if #data.customs >= 8 then table.remove(data.customs, 1) end
+        table.insert(data.customs, Http:JSONDecode(Http:JSONEncode(maker))); save(); showPopup("💾  Saved"); win.refresh()
+    end }, { "📤 Share", function()
+        local ok = pcall(function() setclipboard(Http:JSONEncode(maker)) end)
+        showPopup(ok and "📤  Game code copied" or "⚠️  No clipboard")
+    end } })
+local function loadCustom(game_)
+    if type(game_) ~= "table" or type(game_.cells) ~= "table" or type(game_.rules) ~= "table"
+        or not (game_.w == 6 or game_.w == 8 or game_.w == 12) then return false end
+    maker = { name = tostring(game_.name or "Shared game"):sub(1, 24), w = game_.w, h = game_.w, cells = {}, rules = {},
+        goal = math.clamp(tonumber(game_.goal) or 10, 3, 30) }
+    for i = 1, game_.w * game_.w do
+        local v = tonumber(game_.cells[i]) or 0
+        maker.cells[i] = W.colors[v] and v or 0
+    end
+    for i = 1, math.min(8, #game_.rules) do
+        local r = game_.rules[i]
+        if type(r) == "table" and TRIGGERS[r.t] and ACTIONS[r.a] and W.colors[r.c] and W.colors[r.to] then
+            table.insert(maker.rules, { t = r.t, c = r.c, a = r.a, to = r.to })
+        end
+    end
+    makeBoard_ = W.board(maker.w, maker.h, false)
+    return true
+end
+local codeBox
+codeBox = mp.input("Paste a game code, then tap outside", "", function(text)
+    if text == "" then return end
+    local ok, game_ = pcall(function() return Http:JSONDecode(text) end)
+    showPopup(ok and loadCustom(game_) and "✅  Game loaded" or "⚠️  That code is not a game")
+    codeBox.Text = ""; win.refresh()
+end, 34)
+mp.buttons({ { "Preset: Lava Trap", function() preset("Lava Trap"); makeBoard_ = W.board(8, 8); win.refresh() end },
+    { "Minefield", function() preset("Minefield"); makeBoard_ = W.board(8, 8); win.refresh() end },
+    { "Collector", function() preset("Collector"); makeBoard_ = W.board(8, 8); win.refresh() end } })
+local savedButtons = {}
+for i = 1, 8 do
+    savedButtons[i] = mp.buttons({ { "", function() if data.customs[i] then loadCustom(data.customs[i]); win.refresh() end end } })
+end
+
+-- quiz page
+qp.note("Add your own questions. Format:  question ; A ; B ; C ; D ; correct letter", 30)
+local quizBox
+quizBox = qp.input("Color of the sky? ; Red ; Blue ; Pink ; Gray ; B", "", function(text)
+    local parts = string.split(text, ";")
+    if #parts ~= 6 then if text ~= "" then showPopup("⚠️  Use 6 parts separated by ;") end return end
+    for i, p in ipairs(parts) do parts[i] = p:match("^%s*(.-)%s*$"):sub(1, 60) end
+    local answer = ({ A = 1, B = 2, C = 3, D = 4 })[parts[6]:upper()]
+    if not answer then showPopup("⚠️  Last part must be A, B, C or D"); return end
+    parts[6] = answer
+    table.insert(data.quiz, parts); save()
+    quizBox.Text = ""; showPopup("✅  Question added"); win.refresh()
+end, 40)
+local quizNote = qp.note("", 120)
+qp.buttons({ { "🗑 Delete last", function() table.remove(data.quiz); save(); win.refresh() end, PAL.off },
+    { "▶ Play quiz", function() start(byId.quiz); win.open("Play") end, PAL.on } })
+
+local scoreNote = sp.note("", 200)
+sp.buttons({ { "📣 Post winners in chat", function()
+    local parts = {}
+    for who, n in pairs(data.wins) do table.insert(parts, who .. " " .. n) end
+    W.say(#parts > 0 and ("[TCO Games] Wins: " .. table.concat(parts, ", ")) or "[TCO Games] No winners yet")
+end, PAL.pillSel }, { "🧽 Reset scores", function() data.wins, data.best = {}, {}; save(); win.refresh() end, PAL.off } })
+
+win.onRefresh(function()
+    if board then
+        screen.draw(board, function(x, y)
+            local i = y * board.w + x + 1
+            if G then
+                for _, p in ipairs(G.players()) do if p.x == x and p.y == y and G.def.stand then return p.bot and "🤖" or "●" end end
+                return G.labels[i] or ""
+            end
+            return ""
+        end)
+    end
+    local def = G and G.def or selected
+    title.Text = def and def.name and (def.name .. "\n" .. def.help) or "Pick a game on the Games page"
+    info.Text = message
+    brushNote.Text = "Brush: " .. W.NAMES[brush]
+    makeScreen.draw((function()
+        for i = 1, makeBoard_.w * makeBoard_.h do makeBoard_.cells[i] = maker.cells[i] or 0 end
+        return makeBoard_
+    end)())
+    local lines = {}
+    for i, r in ipairs(maker.rules) do
+        lines[i] = i .. ". " .. TRIGGERS[r.t] .. " " .. W.NAMES[r.c] .. " → " .. ACTIONS[r.a]
+            .. ((r.a == 1 or r.a == 7) and (" " .. W.NAMES[r.to]) or "")
+    end
+    rulesNote.Text = #lines > 0 and table.concat(lines, "\n") or "No rules yet."
+    for i, b in ipairs({ table.unpack(savedButtons) }) do
+        b.Parent.Visible = data.customs[i] ~= nil
+        if data.customs[i] then b.Text = "📦 " .. tostring(data.customs[i].name) end
+    end
+    local q = {}
+    for i = math.max(1, #data.quiz - 6), #data.quiz do q[#q + 1] = i .. ". " .. data.quiz[i][1] end
+    quizNote.Text = #q > 0 and table.concat(q, "\n") or "No custom questions yet. The built-in ones are used."
+    local s = { "BEST" }
+    for name, b in pairs(data.best) do s[#s + 1] = name .. ": " .. b.value .. "  (" .. b.name .. ")" end
+    s[#s + 1] = ""; s[#s + 1] = "WINS"
+    for who, n in pairs(data.wins) do s[#s + 1] = who .. ": " .. n end
+    scoreNote.Text = table.concat(s, "\n")
+end)
+
+-- chat: trusted friends can restart games
+W.onClose(function() stop() end)
+local function open(page) win.open(page); win.refresh() end
+
+W.tab(Hub.games, function()
+    mkSec("Game Studio")
+    mkInfoRow(#list .. " games. Play on screen or build the board and play with people.")
+    mkBtn("🎮  All games", function() open("Games") end)
+    mkBtn("🏟  Falling Floor", function() start(byId.fall); open("Play") end)
+    mkBtn("🎨  Paint Wars", function() start(byId.paintwar); open("Play") end)
+    mkBtn("🐍  Snake", function() start(byId.snake); open("Play") end)
+    mkBtn("❓  Quiz Show", function() start(byId.quiz); open("Play") end)
+    mkBtn("🛠  Make your own game", function() open("Make") end)
+    mkBtn("🗺  Obby, maze and race courses", function() if Hub.course_api then Hub.course_api.open("Obby") end end)
+    mkBtn("🏆  Scores", function() open("Scores") end)
+    mkBtn("⏹  Stop game", function() stop("Stopped") end)
+end)
+
+Hub.games_api = { open = open, start = function(id) start(byId[id]) end, stop = function() stop("Stopped") end,
+    halt = function() stop() end, list = list, game = function() return G end, board = function() return board end,
+    key = key, tap = tap, maker = function() return maker end, preset = preset, play = function() playCustom(maker) end,
+    load = loadCustom, options = opt, data = data }
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  COURSES — obby, maze and race track builders with timers,
+--  checkpoints and a leaderboard. Edit or design your own.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local W = Hub.world
+if not (W and Hub.games) then return end
+local CollectionService = game:GetService("CollectionService")
+local PlayersSvc = game:GetService("Players")
+local Http = game:GetService("HttpService")
+local World = game:GetService("Workspace")
+local LPl = PlayersSvc.LocalPlayer
+local V3 = Vector3.new
+local make = Hub.kit.make
+
+local FILE = "TCOCourses.json"
+local data = { obby = {}, maps = {} }
+pcall(function()
+    local saved = Http:JSONDecode(readfile(FILE))
+    if type(saved.obby) == "table" then data.obby = saved.obby end
+    if type(saved.maps) == "table" then data.maps = saved.maps end
+end)
+local function save() pcall(function() writefile(FILE, Http:JSONEncode(data)) end) end
+
+local win
+local course = nil          -- the one built course: { name, blocks, start, finish, checks, coins, floor }
+local runs = {}
+local function status(text, fraction) if win then win.status(text, fraction) end end
+local function score(name, value, lower)
+    if Hub.scores then return Hub.scores.record(name, value.who, value.time, lower) end
+    return false
+end
+
+-- ── Layout helpers ────────────────────────────────────────────
+-- a layout is a list of { x, y, z, color, kind } in 4-stud cells: x right, y up, z forward
+local function layout()
+    local L = { cells = {}, taken = {} }
+    function L.put(x, y, z, color, kind)
+        local key = x .. "," .. y .. "," .. z
+        local at = L.taken[key]
+        if at then
+            if kind then L.cells[at] = { x, y, z, color, kind } end
+            return
+        end
+        table.insert(L.cells, { x, y, z, color, kind })
+        L.taken[key] = #L.cells
+    end
+    return L
+end
+
+local function place(L, name, lift)
+    local root = W.root()
+    if not root then return false end
+    if #L.cells == 0 then showPopup("⚠️  The course is empty"); return false end
+    if #L.cells > 900 then showPopup("⚠️  " .. #L.cells .. " blocks is too big, make it shorter"); return false end
+    if course then showPopup("⚠️  Remove the old course first"); return false end
+    local f, right = W.facing()
+    local lowX, highX = 0, 0
+    for _, c in ipairs(L.cells) do lowX, highX = math.min(lowX, c[1]), math.max(highX, c[1]) end
+    local at = root.Position + f * 16
+    local origin = V3(W.snap(at.X), W.snap(root.Position.Y - 1) + (lift or 0) * 4, W.snap(at.Z))
+        - right * (math.floor((lowX + highX) / 2) * 4)
+    local list = {}
+    -- touching checkpoint tiles count as one checkpoint
+    local function addCheck(checks, pos)
+        for _, group in ipairs(checks) do
+            for _, p in ipairs(group) do
+                if (p - pos).Magnitude < 6 then table.insert(group, pos); return end
+            end
+        end
+        table.insert(checks, { pos })
+    end
+    local made = { name = name, origin = origin, f = f, right = right, blocks = {}, checks = {}, coins = {},
+        start = {}, finish = {}, lowest = math.huge }
+    for i, c in ipairs(L.cells) do
+        local pos = origin + right * (c[1] * 4) + V3(0, c[2] * 4, 0) + f * (c[3] * 4)
+        list[i] = { pos = pos, color = W.colors[c[4]], mat = c[5] and "neon" or "smooth" }
+        made.lowest = math.min(made.lowest, pos.Y)
+        local kind = c[5]
+        if kind == "start" then table.insert(made.start, pos)
+        elseif kind == "finish" then table.insert(made.finish, pos)
+        elseif kind == "check" then addCheck(made.checks, pos)
+        elseif kind == "coin" then table.insert(made.coins, pos) end
+    end
+    if L.zones then
+        for kind, zone in pairs(L.zones) do
+            for _, c in ipairs(zone) do
+                local pos = origin + right * (c[1] * 4) + V3(0, c[2] * 4, 0) + f * (c[3] * 4)
+                if kind == "checks" then addCheck(made.checks, pos) else table.insert(made[kind], pos) end
+            end
+        end
+    end
+    made.falls = L.zones == nil
+    course = made
+    table.clear(runs)
+    status("Building " .. name .. " (" .. #list .. " blocks)")
+    local ok = W.construct(name, list, function(blocks)
+        if course ~= made then W.demolish(blocks); return end
+        for _, b in pairs(blocks) do
+            table.insert(made.blocks, b)
+            CollectionService:AddTag(b, "TCOCourse")
+        end
+        made.ready = true
+        status("Ready. Step on green to start the timer", 1)
+    end)
+    if not ok then course = nil end
+    return ok
+end
+local function remove()
+    if not course then showPopup("⚠️  No course built"); return end
+    local old = course
+    course = nil
+    table.clear(runs)
+    W.demolish(old.blocks)
+    status("Course removed")
+end
+
+-- ── Timer ─────────────────────────────────────────────────────
+local function onAny(zone, pos)
+    for i, p in ipairs(zone) do
+        local rel = pos - p
+        if math.abs(rel.X) <= 2.6 and math.abs(rel.Z) <= 2.6 and rel.Y > 1 and rel.Y < 9 then return i end
+    end
+    return nil
+end
+local autoRespawn, laps = true, 1
+local board = {}            -- this course: { who, time }
+local function finishRun(player, run)
+    local seconds = math.floor((os.clock() - run.at) * 100) / 100
+    table.insert(board, { who = player.Name, time = seconds, course = course.name })
+    table.sort(board, function(a, b) return a.time < b.time end)
+    local best = score(course.name, { who = player.Name, time = seconds }, true)
+    local text = player.Name .. " finished " .. course.name .. " in " .. seconds .. "s" .. (best and " (new record!)" or "")
+    showPopup("🏁  " .. text)
+    status(text, 1)
+    if Hub.games_api and Hub.games_api.options.announce then W.say("[TCO Games] " .. text) end
+end
+local function track()
+    if not (course and course.ready) then return end
+    for _, p in ipairs(PlayersSvc:GetPlayers()) do
+        local root = W.root(p)
+        if root then
+            local pos = root.Position
+            local run = runs[p.Name]
+            -- the clock starts when you leave the green start
+            if onAny(course.start, pos) and (not run or run.count == 0 and run.lap == 1) then
+                runs[p.Name] = { at = os.clock(), seen = {}, count = 0, coins = {}, lap = 1 }
+                if p == LPl then status("Ready, go!") end
+            elseif run then
+                local cp
+                for i, group in ipairs(course.checks) do if onAny(group, pos) then cp = i break end end
+                if cp and not run.seen[cp] then
+                    run.seen[cp] = true; run.count = run.count + 1; run.last = course.checks[cp][1]
+                    status(p.Name .. " · checkpoint " .. run.count .. "/" .. #course.checks)
+                end
+                local coin = onAny(course.coins, pos)
+                if coin and not run.coins[coin] then
+                    run.coins[coin] = true
+                    run.at = run.at - 1
+                    status(p.Name .. " grabbed a coin (-1s)")
+                end
+                if onAny(course.finish, pos) and run.count >= #course.checks and os.clock() - run.at > 1 then
+                    if course.laps and run.lap < course.laps then
+                        run.lap, run.seen, run.count = run.lap + 1, {}, 0
+                        status(p.Name .. " · lap " .. run.lap .. "/" .. course.laps)
+                    else
+                        finishRun(p, run)
+                        runs[p.Name] = nil
+                    end
+                end
+            end
+            -- only you can be moved: fall off and you return to your checkpoint
+            if p == LPl and autoRespawn and run and course.falls and pos.Y < course.lowest + 3 then
+                local back = run.last or course.start[1]
+                if back then root.CFrame = CFrame.new(back + V3(0, 6, 0)) end
+            end
+        end
+    end
+end
+task.spawn(function()
+    while W.alive do
+        pcall(track)
+        task.wait(0.1)
+    end
+end)
+
+-- ── Obby generator ────────────────────────────────────────────
+local STYLES = { "Straight", "Zigzag", "Climb", "Spiral", "Stepping stones", "Long jumps", "Wild mix" }
+local THEMES = { "Royal", "Rainbow", "Fire", "Ice", "Forest", "Mono" }
+local PALETTES = { { 7, 6 }, { 2, 3, 4, 5, 6, 7, 8, 9 }, { 2, 3, 4 }, { 1, 6, 7 }, { 5, 12 }, { 1, 11, 10 } }
+local SEGMENTS = "F jump · J long jump · U up · D down · L left · R right · T turn left · Y turn right · B bridge · S stairs · C checkpoint · O coin"
+local obby = { style = 1, diff = 2, length = 14, theme = 1, seed = 1, height = 0, code = "" }
+
+local function rng(seed)
+    local s = (math.floor(seed) * 7919 + 13) % 2147483647
+    return function(n) s = (s * 48271) % 2147483647; return s % n + 1 end
+end
+-- turn style settings into a segment code, which you can then edit
+local function generate()
+    local roll, out = rng(obby.seed * 31 + obby.style), {}
+    local d = obby.diff
+    local function jump()
+        if d >= 3 and roll(3) == 1 then return "J" end
+        if d == 4 and roll(2) == 1 then return "J" end
+        return "F"
+    end
+    for i = 1, obby.length do
+        local style = STYLES[obby.style]
+        local s
+        if style == "Straight" then s = (roll(5) == 1 and d > 1) and "U" or jump()
+        elseif style == "Zigzag" then s = (i % 2 == 0) and ((i % 4 == 0) and "L" or "R") or jump()
+        elseif style == "Climb" then s = (roll(3) == 1) and "S" or "U"
+        elseif style == "Spiral" then s = (i % 4 == 0) and "Y" or (roll(2) == 1 and "U" or "F")
+        elseif style == "Stepping stones" then s = ({ "F", "L", "R", "F" })[roll(4)]
+        elseif style == "Long jumps" then s = (roll(4) == 1) and "D" or "J"
+        else s = ({ "F", "J", "U", "D", "L", "R", "B", "S" })[roll(8)] end
+        table.insert(out, s)
+        if i % 5 == 0 and i < obby.length then table.insert(out, "C") end
+        if d <= 2 and roll(9) == 1 then table.insert(out, "O") end
+    end
+    obby.code = table.concat(out)
+    return obby.code
+end
+local function obbyLayout(code)
+    local L = layout()
+    local colors, n = PALETTES[obby.theme], 0
+    local x, y, z, dx, dz = 0, 0, 0, 0, 1
+    local function paint() n = n + 1; return colors[(n - 1) % #colors + 1] end
+    for i = -1, 1 do for k = -2, 0 do L.put(i, 0, k, 5, "start") end end
+    local function step(forward, side, up, color, kind)
+        x = x + dx * forward - dz * side
+        z = z + dz * forward + dx * side
+        y = math.max(0, y + up)
+        L.put(x, y, z, color or paint(), kind)
+    end
+    for letter in code:upper():gmatch(".") do
+        if #L.cells > 800 then break end
+        if letter == "F" then step(2, 0, 0)
+        elseif letter == "J" then step(3, 0, 0)
+        elseif letter == "U" then step(2, 0, 1)
+        elseif letter == "D" then step(3, 0, -1)
+        elseif letter == "L" then step(1, -1, 0)
+        elseif letter == "R" then step(1, 1, 0)
+        elseif letter == "T" then dx, dz = dz, -dx; step(2, 0, 0)
+        elseif letter == "Y" then dx, dz = -dz, dx; step(2, 0, 0)
+        elseif letter == "B" then step(2, 0, 0); step(1, 0, 0); step(1, 0, 0)
+        elseif letter == "S" then step(1, 0, 1); step(1, 0, 1); step(1, 0, 1)
+        elseif letter == "C" then step(2, 0, 0, 7, "check")
+        elseif letter == "O" then step(2, 0, 0, 4, "coin") end
+    end
+    step(2, 0, 0, 4, "finish")
+    local fx, fy, fz = x, y, z
+    for i = -1, 1 do for k = 0, 2 do L.put(fx - dz * i + dx * k, fy, fz + dx * i + dz * k, 4, "finish") end end
+    return L
+end
+
+-- ── Maze generator ────────────────────────────────────────────
+local KINDS = { "Classic", "Braided (loops)", "Rooms", "Long corridors" }
+local maze = { kind = 1, size = 6, tall = 2, theme = 1, seed = 1 }
+local function mazeGrid()
+    local n = maze.size
+    local side = n * 2 + 1
+    local roll = rng(maze.seed * 101 + maze.kind)
+    local open = {}
+    local function set(x, z) open[z * side + x] = true end
+    local seen, stack = {}, { { 0, 0, 0, 0 } }
+    seen[0] = true
+    set(1, 1)
+    while #stack > 0 do
+        local top = stack[#stack]
+        local cx, cz = top[1], top[2]
+        local choices = {}
+        for _, d in ipairs({ { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } }) do
+            local nx, nz = cx + d[1], cz + d[2]
+            if nx >= 0 and nz >= 0 and nx < n and nz < n and not seen[nz * n + nx] then
+                table.insert(choices, d)
+                -- long corridors keeps going the same way
+                if maze.kind == 4 and d[1] == top[3] and d[2] == top[4] then for _ = 1, 5 do table.insert(choices, d) end end
+            end
+        end
+        if #choices == 0 then table.remove(stack)
+        else
+            local d = choices[roll(#choices)]
+            local nx, nz = cx + d[1], cz + d[2]
+            seen[nz * n + nx] = true
+            set(cx * 2 + 1 + d[1], cz * 2 + 1 + d[2])
+            set(nx * 2 + 1, nz * 2 + 1)
+            table.insert(stack, { nx, nz, d[1], d[2] })
+        end
+    end
+    if maze.kind == 2 then
+        for _ = 1, n * 2 do
+            local x, z = roll(side - 2), roll(side - 2)
+            if (x + z) % 2 == 1 then set(x, z) end
+        end
+    elseif maze.kind == 3 then
+        for _ = 1, math.max(1, math.floor(n / 3)) do
+            local rx, rz = roll(side - 4), roll(side - 4)
+            for x = rx, rx + 2 do for z = rz, rz + 2 do set(x, z) end end
+        end
+    end
+    set(1, 0)
+    set(side - 2, side - 1)
+    return open, side
+end
+local function mazeLayout()
+    local open, side = mazeGrid()
+    local L = layout()
+    local colors = PALETTES[maze.theme]
+    L.zones = { start = { { 1, -1, 0 } }, finish = { { side - 2, -1, side - 1 } } }
+    for z = 0, side - 1 do
+        for x = 0, side - 1 do
+            if not open[z * side + x] then
+                local color = colors[(x + z) % #colors + 1]
+                if math.abs(x - 1) + z == 1 then color = 5
+                elseif math.abs(x - (side - 2)) + math.abs(z - (side - 1)) == 1 then color = 4 end
+                for y = 0, maze.tall - 1 do L.put(x, y, z, color) end
+            end
+        end
+    end
+    return L, open, side
+end
+-- shortest way through, drawn as a hologram only you can see
+local ghosts = {}
+local function clearGhosts() for _, g in ipairs(ghosts) do g:Destroy() end table.clear(ghosts) end
+local function solvePath()
+    local open, side = mazeGrid()
+    local start, goal = 1, (side - 1) * side + side - 2
+    local from, queue, head = { [start] = start }, { start }, 1
+    while queue[head] do
+        local at = queue[head]; head = head + 1
+        local x = at % side
+        local nexts = { at - side, at + side }
+        if x > 0 then table.insert(nexts, at - 1) end
+        if x < side - 1 then table.insert(nexts, at + 1) end
+        for _, n in ipairs(nexts) do
+            if open[n] and not from[n] then from[n] = at; table.insert(queue, n) end
+        end
+    end
+    local path, at = {}, goal
+    while from[at] and at ~= start do table.insert(path, at); at = from[at] end
+    return path, side
+end
+local function showSolution()
+    if #ghosts > 0 then clearGhosts(); return end
+    if not (course and course.name == "Maze") then showPopup("⚠️  Build a maze first"); return end
+    local path, side = solvePath()
+    for _, at in ipairs(path) do
+        local pos = course.origin + course.right * ((at % side) * 4) + course.f * (math.floor(at / side) * 4)
+        local p = Instance.new("Part")
+        p.Name = "TCOPathGhost"; p.Anchored = true; p.CanCollide = false; p.CanQuery = false
+        p.Material = Enum.Material.Neon; p.Transparency = 0.4; p.Color = W.colors[6]; p.Size = V3(1, 1, 1)
+        p.CFrame = CFrame.new(pos); p.Parent = World
+        table.insert(ghosts, p)
+    end
+    status("Solution shown to you only", 1)
+end
+
+-- ── Race track ────────────────────────────────────────────────
+local TRACKS = { "Oval", "Square", "Figure 8", "Wiggle" }
+local track_ = { shape = 1, size = 10, laps = 2, theme = 1 }
+local function trackLayout()
+    local L = layout()
+    local r = track_.size
+    local colors = PALETTES[track_.theme]
+    local shape = TRACKS[track_.shape]
+    local function point(t, grow)
+        local a = t * math.pi * 2
+        if shape == "Square" then
+            local c, s = math.cos(a), math.sin(a)
+            local m = math.max(math.abs(c), math.abs(s))
+            return c / m * (r + grow), s / m * (r + grow)
+        elseif shape == "Figure 8" then
+            return math.sin(a * 2) * (r * 0.7 + grow), math.sin(a) * (r * 1.3 + grow)
+        elseif shape == "Wiggle" then
+            local wob = 1 + math.sin(a * 6) * 0.14
+            return math.cos(a) * (r + grow) * wob, math.sin(a) * (r + grow) * wob
+        end
+        return math.cos(a) * (r * 0.7 + grow), math.sin(a) * (r * 1.3 + grow)
+    end
+    local steps = r * 24
+    L.zones = { start = {}, finish = {}, checks = {} }
+    if shape == "Figure 8" then
+        -- a figure eight crosses itself, so mark it with posts instead of walls
+        for i = 0, steps - 1, 6 do
+            local x, z = point(i / steps, 0)
+            L.put(math.floor(x + 0.5), 0, math.floor(z + 0.5), colors[(i / 6) % #colors + 1])
+        end
+    else
+        for i = 0, steps - 1 do
+            for _, grow in ipairs({ -1.6, 1.6 }) do
+                local x, z = point(i / steps, grow)
+                L.put(math.floor(x + 0.5), 0, math.floor(z + 0.5), colors[math.floor(i / 6) % #colors + 1])
+            end
+        end
+    end
+    local function zone(t, list)
+        for _, grow in ipairs({ -1, 0, 1 }) do
+            local x, z = point(t, shape == "Figure 8" and 0 or grow)
+            table.insert(list, { math.floor(x + 0.5), -1, math.floor(z + 0.5) })
+        end
+    end
+    zone(shape == "Figure 8" and 0.06 or 0, L.zones.start)
+    for _, t in ipairs(shape == "Figure 8" and { 0.25, 0.75 } or { 0.33, 0.66 }) do
+        local x, z = point(t, 0)
+        table.insert(L.zones.checks, { math.floor(x + 0.5), -1, math.floor(z + 0.5) })
+    end
+    L.zones.finish = L.zones.start
+    return L
+end
+
+-- ── Map editor (your own level) ───────────────────────────────
+local TILES = { "Erase", "Floor", "Wall", "Tall wall", "Step 1", "Step 2", "Start", "Finish", "Checkpoint", "Coin" }
+local TILE_COLOR = { [0] = 0, 7, 11, 1, 6, 8, 5, 4, 9, 3 }
+local mapSize, tile = 12, 2
+local map = {}
+local function mapLayout()
+    local L = layout()
+    for z = 0, mapSize - 1 do
+        for x = 0, mapSize - 1 do
+            local t = map[z * mapSize + x + 1] or 0
+            local fz = mapSize - 1 - z          -- top of the screen is the far side
+            local name = TILES[t + 1]
+            if name == "Floor" then L.put(x, 0, fz, 7)
+            elseif name == "Wall" then L.put(x, 0, fz, 11); L.put(x, 1, fz, 11)
+            elseif name == "Tall wall" then for y = 0, 3 do L.put(x, y, fz, 1) end
+            elseif name == "Step 1" then L.put(x, 1, fz, 6)
+            elseif name == "Step 2" then L.put(x, 2, fz, 8)
+            elseif name == "Start" then L.put(x, 0, fz, 5, "start")
+            elseif name == "Finish" then L.put(x, 0, fz, 4, "finish")
+            elseif name == "Checkpoint" then L.put(x, 0, fz, 9, "check")
+            elseif name == "Coin" then L.put(x, 0, fz, 3, "coin") end
+        end
+    end
+    return L
+end
+local function hasTile(name)
+    local id = table.find(TILES, name) - 1
+    for i = 1, mapSize * mapSize do if map[i] == id then return true end end
+    return false
+end
+local function mapCode()
+    local t = {}
+    for i = 1, mapSize * mapSize do t[i] = tostring(map[i] or 0) end
+    return "MAP" .. mapSize .. ":" .. table.concat(t)
+end
+local function loadCode(text)
+    local n, body = text:match("^%s*MAP(%d+):(%d+)%s*$")
+    n = tonumber(n)
+    if not n or (n ~= 8 and n ~= 12 and n ~= 16) or #body ~= n * n then return false end
+    mapSize, map = n, {}
+    for i = 1, n * n do map[i] = tonumber(body:sub(i, i)) end
+    return true
+end
+
+-- ── Window ────────────────────────────────────────────────────
+win = Hub.kit.window({ name = "CourseStudio", title = "🗺 COURSE STUDIO", w = 460, h = 420,
+    pages = { "Obby", "Maze", "Race", "Editor", "Times" }, onStop = function() BUILD_STOP = true; status("Stopped") end,
+    foot = { { "🗑 Remove course", remove, PAL.off }, { "🔄 Reset timers", function() table.clear(runs); table.clear(board); status("Timers reset"); win.refresh() end, PAL.pill } } })
+local ob, mz, rc, ed, tm = win.pages.Obby, win.pages.Maze, win.pages.Race, win.pages.Editor, win.pages.Times
+
+local function cyc(page, label, names, tbl, field)
+    page.cycle(label, names, function() return tbl[field] end, function(v) tbl[field] = v; if tbl == obby then obby.code = "" end end)
+end
+local function sld(page, label, tbl, field, a, b)
+    page.slider(label, function() return tbl[field] end, function(v) tbl[field] = v; if tbl == obby and field ~= "height" then obby.code = "" end end, a, b, 1)
+end
+cyc(ob, "Style: ", STYLES, obby, "style")
+cyc(ob, "Difficulty: ", { "Easy", "Normal", "Hard", "Insane" }, obby, "diff")
+cyc(ob, "Theme: ", THEMES, obby, "theme")
+sld(ob, "Length", obby, "length", 5, 40)
+sld(ob, "Seed", obby, "seed", 1, 50)
+sld(ob, "Height", obby, "height", 0, 6)
+ob.toggle("Respawn me at checkpoints", function() return autoRespawn end, function(v) autoRespawn = v end)
+ob.section("Course code (edit it to make your own)")
+ob.note(SEGMENTS, 30)
+local codeBox
+codeBox = ob.input("Type a code like FFUCJLRS", "", function(text)
+    obby.code = text:upper():gsub("[^FJUDLRTYBSCO]", ""):sub(1, 60)
+    win.refresh()
+end, 34)
+ob.buttons({ { "🎲 Generate", function() obby.seed = math.random(1, 50); generate(); win.refresh() end, PAL.pillSel },
+    { "🧱 Build obby", function()
+        if obby.code == "" then generate() end
+        place(obbyLayout(obby.code), "Obby " .. STYLES[obby.style], obby.height); win.refresh()
+    end, PAL.on } })
+ob.buttons({ { "💾 Save code", function()
+    if obby.code == "" then generate() end
+    if #data.obby >= 6 then table.remove(data.obby, 1) end
+    table.insert(data.obby, obby.code); save(); win.refresh()
+end }, { "📤 Copy code", function()
+    if obby.code == "" then generate() end
+    pcall(function() setclipboard(obby.code) end); showPopup("📤  " .. obby.code)
+end } })
+local obbySaved = {}
+for i = 1, 6 do obbySaved[i] = ob.buttons({ { "", function() if data.obby[i] then obby.code = data.obby[i]; win.refresh() end end } }) end
+
+cyc(mz, "Kind: ", KINDS, maze, "kind")
+cyc(mz, "Theme: ", THEMES, maze, "theme")
+sld(mz, "Size", maze, "size", 3, 9)
+sld(mz, "Wall height", maze, "tall", 1, 4)
+sld(mz, "Seed", maze, "seed", 1, 99)
+mz.buttons({ { "🎲 Random seed", function() maze.seed = math.random(1, 99); win.refresh() end },
+    { "🧱 Build maze", function() clearGhosts(); place((mazeLayout()), "Maze", 0); win.refresh() end, PAL.on } })
+mz.buttons({ { "💡 Show / hide solution", showSolution, PAL.pillSel } })
+local mazeHost = mz.custom(190)
+local mazeDots = {}
+
+cyc(rc, "Track: ", TRACKS, track_, "shape")
+cyc(rc, "Theme: ", THEMES, track_, "theme")
+sld(rc, "Size", track_, "size", 6, 16)
+sld(rc, "Laps", track_, "laps", 1, 5)
+rc.note("Cross the start gap, pass both checkpoints, and come back round.", 30)
+rc.buttons({ { "🏎 Build track", function()
+    if place(trackLayout(), "Race " .. TRACKS[track_.shape], 0) then course.laps = track_.laps end
+end, PAL.on } })
+
+ed.note("Paint a level from above (top = far side), then build it. It needs a Start and a Finish for the timer.", 30)
+ed.cycle("Brush: ", TILES, function() return tile + 1 end, function(v) tile = v - 1 end)
+ed.cycle("Grid: ", { "8×8", "12×12", "16×16" }, function() return mapSize == 8 and 1 or (mapSize == 12 and 2 or 3) end,
+    function(v) mapSize = ({ 8, 12, 16 })[v]; map = {} end)
+local mapHost = ed.custom(256)
+local mapBoard = W.board(12, 12, false)
+local mapScreen = W.screen(mapHost, 256, function(x, y) map[y * mapSize + x + 1] = tile; win.refresh() end)
+ed.buttons({ { "🧱 Build it", function()
+    if not (hasTile("Start") and hasTile("Finish")) then showPopup("⚠️  Add a Start and a Finish tile"); return end
+    place(mapLayout(), "My level", 0)
+end, PAL.on }, { "🧹 Clear", function() map = {}; win.refresh() end, PAL.off },
+    { "🖼 Fill floor", function() for i = 1, mapSize * mapSize do if (map[i] or 0) == 0 then map[i] = 1 end end win.refresh() end } })
+ed.buttons({ { "💾 Save level", function()
+    if #data.maps >= 6 then table.remove(data.maps, 1) end
+    table.insert(data.maps, mapCode()); save(); win.refresh(); showPopup("💾  Level saved")
+end }, { "📤 Copy code", function()
+    local ok = pcall(function() setclipboard(mapCode()) end)
+    showPopup(ok and "📤  Level code copied" or "⚠️  No clipboard")
+end } })
+local mapInput
+mapInput = ed.input("Paste a level code, then tap outside", "", function(text)
+    if text == "" then return end
+    showPopup(loadCode(text) and "✅  Level loaded" or "⚠️  That is not a level code")
+    mapInput.Text = ""; win.refresh()
+end, 34)
+local mapSaved = {}
+for i = 1, 6 do mapSaved[i] = ed.buttons({ { "", function() if data.maps[i] then loadCode(data.maps[i]); win.refresh() end end } }) end
+
+local timesNote = tm.note("", 220)
+tm.buttons({ { "📣 Post times in chat", function()
+    local parts = {}
+    for i = 1, math.min(3, #board) do parts[i] = i .. ". " .. board[i].who .. " " .. board[i].time .. "s" end
+    W.say(#parts > 0 and ("[TCO Games] " .. table.concat(parts, "  ")) or "[TCO Games] No times yet")
+end, PAL.pillSel } })
+
+win.onRefresh(function()
+    codeBox.Text = obby.code
+    for i, b in ipairs(obbySaved) do
+        b.Parent.Visible = data.obby[i] ~= nil
+        if data.obby[i] then b.Text = "📦 " .. data.obby[i] end
+    end
+    for i, b in ipairs(mapSaved) do
+        b.Parent.Visible = data.maps[i] ~= nil
+        if data.maps[i] then b.Text = "📦 Level " .. i end
+    end
+    if mapBoard.w ~= mapSize then mapBoard = W.board(mapSize, mapSize, false) end
+    for i = 1, mapSize * mapSize do mapBoard.cells[i] = TILE_COLOR[map[i] or 0] end
+    local letters = { [6] = "S", [7] = "F", [8] = "✓", [9] = "●" }
+    mapScreen.draw(mapBoard, function(x, y) return letters[map[y * mapSize + x + 1] or 0] or "" end)
+    if win.current == "Maze" then
+        local open, side = mazeGrid()
+        local px = math.floor(190 / side)
+        for i = 0, math.max(side * side, #mazeDots) - 1 do
+            local d = mazeDots[i + 1]
+            if i < side * side then
+                if not d then
+                    d = make("Frame", mazeHost, { BorderSizePixel = 0 })
+                    d:SetAttribute("Raw", true)
+                    mazeDots[i + 1] = d
+                end
+                d.Visible = true
+                d.Position = UDim2.fromOffset((i % side) * px, (side - 1 - math.floor(i / side)) * px)
+                d.Size = UDim2.fromOffset(px, px)
+                d.BackgroundColor3 = open[i] and W.colors[0] or W.colors[7]
+            elseif d then d.Visible = false end
+        end
+    end
+    local lines = { "FASTEST RUNS" }
+    for i = 1, math.min(12, #board) do
+        lines[#lines + 1] = i .. ". " .. board[i].who .. "  " .. board[i].time .. "s  (" .. board[i].course .. ")"
+    end
+    timesNote.Text = #board > 0 and table.concat(lines, "\n") or "No runs yet. Build a course and step on green."
+end)
+
+W.onClose(clearGhosts)
+local function open(page) win.open(page); win.refresh() end
+Hub.course_api = { open = open, remove = remove, halt = function() clearGhosts(); table.clear(runs) end,
+    course = function() return course end, times = function() return board end, obby = obby, maze = maze,
+    generate = generate, buildObby = function() if obby.code == "" then generate() end return place(obbyLayout(obby.code), "Obby", obby.height) end,
+    buildMaze = function() return place((mazeLayout()), "Maze", 0) end, mazeGrid = mazeGrid, solve = solvePath,
+    loadCode = loadCode, mapCode = mapCode }
+
+W.tab(Hub.games, function()
+    mkSec("Courses")
+    mkBtn("🏃  Obby builder", function() open("Obby") end)
+    mkBtn("🧩  Maze builder", function() open("Maze") end)
+    mkBtn("🏎  Race track", function() open("Race") end)
+    mkBtn("✏️  Level editor", function() open("Editor") end)
+    mkBtn("⏱  Fastest times", function() open("Times") end)
+    mkBtn("🗑  Remove course", remove)
+end)
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  COMPUTER (WIP) — a small computer: terminal, files, an 8-bit
+--  style CPU you program in assembly, a pixel screen, and
+--  redstone-like logic circuits. Blocks are the monitor/board.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local W = Hub.world
+if not (W and Hub.computer) then return end
+local PlayersSvc = game:GetService("Players")
+local Http = game:GetService("HttpService")
+local make = Hub.kit.make
+
+local FILE = "TCOComputer.json"
+local data = { files = {}, circuits = {} }
+pcall(function()
+    local saved = Http:JSONDecode(readfile(FILE))
+    if type(saved.files) == "table" then data.files = saved.files end
+    if type(saved.circuits) == "table" then data.circuits = saved.circuits end
+end)
+local function save() pcall(function() writefile(FILE, Http:JSONEncode(data)) end) end
+
+local win
+local function status(text, fraction) if win then win.status(text, fraction) end end
+local function refresh() if win and win.frame.Visible then win.refresh() end end
+
+-- ── Screen (16×16). Shown in the window, and on a block monitor ─
+local monitor = W.board(16, 16, true)
+local function pix(x, y, c)
+    if monitor.index(x, y) then monitor.set(x, y, math.clamp(math.floor(c), 0, 12)) end
+end
+local function cls(c) for y = 0, 15 do for x = 0, 15 do pix(x, y, c or 0) end end end
+
+-- ── Terminal output ───────────────────────────────────────────
+local output = { "TCO-OS 1.0 (WIP). Type help" }
+local function print_(text)
+    for line in (tostring(text) .. "\n"):gmatch("([^\n]*)\n") do
+        table.insert(output, line:sub(1, 80))
+        if #output > 60 then table.remove(output, 1) end
+    end
+end
+
+-- ── Safe calculator ───────────────────────────────────────────
+local function calc(text)
+    local at = 1
+    local src = text:gsub("%s", "")
+    local expr
+    local function peek() return src:sub(at, at) end
+    local function eat(c) if peek() == c then at = at + 1; return true end return false end
+    local function atom()
+        if eat("-") then return -atom() end
+        if eat("(") then local v = expr(); assert(eat(")"), "missing )"); return v end
+        local num = src:match("^%d+%.?%d*", at)
+        assert(num, "expected a number")
+        at = at + #num
+        return tonumber(num)
+    end
+    local function power() local v = atom(); if eat("^") then return v ^ power() end return v end
+    local function term()
+        local v = power()
+        while true do
+            if eat("*") then v = v * power()
+            elseif eat("/") then v = v / power()
+            elseif eat("%") then v = v % power()
+            else return v end
+        end
+    end
+    expr = function()
+        local v = term()
+        while true do
+            if eat("+") then v = v + term()
+            elseif eat("-") then v = v - term()
+            else return v end
+        end
+    end
+    assert(#src < 200, "too long")
+    local result = expr()
+    assert(at > #src, "unexpected " .. peek())
+    return result
+end
+
+-- ── CPU ───────────────────────────────────────────────────────
+-- R0..R7, 256 bytes of memory, a stack and a tiny instruction set
+local ARGS = { SET = "rv", ADD = "rv", SUB = "rv", MUL = "rv", DIV = "rv", MOD = "rv", INC = "r", DEC = "r",
+    AND = "rv", OR = "rv", XOR = "rv", SHL = "rv", SHR = "rv", RND = "rv", JMP = "l", JEQ = "vvl", JNE = "vvl",
+    JLT = "vvl", JGT = "vvl", CALL = "l", RET = "", PUSH = "v", POP = "r", LDM = "rv", STM = "vv", PIX = "vvv",
+    GET = "rvv", CLS = "v", PRINT = "t", KEY = "r", WAIT = "v", HLT = "" }
+local function assemble(source)
+    local program, labels, fixes = {}, {}, {}
+    local number = 0
+    for line in (source .. "\n"):gmatch("([^\n]*)\n") do
+        number = number + 1
+        local quoted
+        line = line:gsub('"([^"]*)"', function(s) quoted = s return '"' end)
+        line = line:gsub("[;#].*$", ""):gsub(",", " ")
+        local label, rest = line:match("^%s*([%a_][%w_]*):(.*)$")
+        if label then labels[label:upper()] = #program + 1; line = rest end
+        local words = {}
+        for w in line:gmatch("%S+") do table.insert(words, w) end
+        if #words > 0 then
+            local op = words[1]:upper()
+            local kinds = ARGS[op]
+            if not kinds then return nil, "line " .. number .. ": unknown instruction " .. words[1] end
+            if #words - 1 ~= #kinds then return nil, "line " .. number .. ": " .. op .. " needs " .. #kinds .. " values" end
+            local ins = { op = op, line = number }
+            for i = 1, #kinds do
+                local kind, word = kinds:sub(i, i), words[i + 1]
+                local reg = word:upper():match("^R([0-7])$")
+                if kind == "r" then
+                    if not reg then return nil, "line " .. number .. ": " .. word .. " is not a register" end
+                    ins[i] = tonumber(reg)
+                elseif kind == "l" then
+                    ins[i] = word:upper(); table.insert(fixes, { ins, i })
+                elseif kind == "t" and word == '"' then ins[i] = { text = quoted or "" }
+                else
+                    if reg then ins[i] = { reg = tonumber(reg) }
+                    elseif tonumber(word) then ins[i] = tonumber(word)
+                    else return nil, "line " .. number .. ": bad value " .. word end
+                end
+            end
+            table.insert(program, ins)
+            if #program > 500 then return nil, "program is too long" end
+        end
+    end
+    for _, fix in ipairs(fixes) do
+        local ins, i = fix[1], fix[2]
+        local target = labels[ins[i]]
+        if not target then return nil, "line " .. ins.line .. ": no label " .. ins[i] end
+        ins[i] = target
+    end
+    if #program == 0 then return nil, "nothing to run" end
+    return program
+end
+
+local keyNow = 0
+local cpu = { running = false, pc = 1, r = {}, mem = {}, stack = {}, sleep = 0, program = nil, count = 0 }
+local function reset(program)
+    cpu.program, cpu.pc, cpu.sleep, cpu.count = program, 1, 0, 0
+    for i = 0, 7 do cpu.r[i] = 0 end
+    for i = 0, 255 do cpu.mem[i] = 0 end
+    table.clear(cpu.stack)
+end
+reset(nil)
+local function value(v) if type(v) == "table" then return cpu.r[v.reg] end return v end
+local function wrap(n)
+    if n ~= n or n == math.huge or n == -math.huge then return 0 end
+    return (math.floor(n) + 32768) % 65536 - 32768
+end
+local function step()
+    local ins = cpu.program and cpu.program[cpu.pc]
+    if not ins then cpu.running = false; return false, "program ended" end
+    cpu.pc = cpu.pc + 1
+    cpu.count = cpu.count + 1
+    local op, a, b, c = ins.op, ins[1], ins[2], ins[3]
+    local r = cpu.r
+    local function fail(why)
+        cpu.running = false
+        return false, "line " .. ins.line .. ": " .. why
+    end
+    if op == "SET" then r[a] = wrap(value(b))
+    elseif op == "ADD" then r[a] = wrap(r[a] + value(b))
+    elseif op == "SUB" then r[a] = wrap(r[a] - value(b))
+    elseif op == "MUL" then r[a] = wrap(r[a] * value(b))
+    elseif op == "DIV" then if value(b) == 0 then return fail("divide by zero") end r[a] = wrap(r[a] / value(b))
+    elseif op == "MOD" then if value(b) == 0 then return fail("divide by zero") end r[a] = wrap(r[a] % value(b))
+    elseif op == "INC" then r[a] = wrap(r[a] + 1)
+    elseif op == "DEC" then r[a] = wrap(r[a] - 1)
+    elseif op == "AND" then r[a] = bit32.band(r[a] % 65536, value(b) % 65536)
+    elseif op == "OR" then r[a] = wrap(bit32.bor(r[a] % 65536, value(b) % 65536))
+    elseif op == "XOR" then r[a] = wrap(bit32.bxor(r[a] % 65536, value(b) % 65536))
+    elseif op == "SHL" then r[a] = wrap(r[a] * 2 ^ math.clamp(value(b), 0, 15))
+    elseif op == "SHR" then r[a] = math.floor((r[a] % 65536) / 2 ^ math.clamp(value(b), 0, 15))
+    elseif op == "RND" then r[a] = math.random(0, math.max(0, value(b) - 1))
+    elseif op == "JMP" then cpu.pc = a
+    elseif op == "JEQ" then if value(a) == value(b) then cpu.pc = c end
+    elseif op == "JNE" then if value(a) ~= value(b) then cpu.pc = c end
+    elseif op == "JLT" then if value(a) < value(b) then cpu.pc = c end
+    elseif op == "JGT" then if value(a) > value(b) then cpu.pc = c end
+    elseif op == "CALL" then
+        if #cpu.stack >= 64 then return fail("stack overflow") end
+        table.insert(cpu.stack, cpu.pc); cpu.pc = a
+    elseif op == "RET" then
+        local back = table.remove(cpu.stack)
+        if not back then return fail("nothing to return to") end
+        cpu.pc = back
+    elseif op == "PUSH" then
+        if #cpu.stack >= 64 then return fail("stack overflow") end
+        table.insert(cpu.stack, value(a))
+    elseif op == "POP" then
+        local v = table.remove(cpu.stack)
+        if v == nil then return fail("stack is empty") end
+        r[a] = v
+    elseif op == "LDM" then r[a] = cpu.mem[value(b) % 256]
+    elseif op == "STM" then cpu.mem[value(a) % 256] = value(b)
+    elseif op == "PIX" then pix(value(a), value(b), value(c))
+    elseif op == "GET" then r[a] = monitor.get(value(b), value(c)) or 0
+    elseif op == "CLS" then cls(math.clamp(value(a), 0, 12))
+    elseif op == "PRINT" then
+        if type(a) == "table" and a.text then print_(a.text) else print_(tostring(value(a))) end
+    elseif op == "KEY" then r[a] = keyNow; keyNow = 0
+    elseif op == "WAIT" then cpu.sleep = math.clamp(value(a), 0, 100) / 10
+    elseif op == "HLT" then cpu.running = false; return false, "halted" end
+    return true
+end
+
+local SPEEDS = { 2, 10, 50, 200, 1000 }
+local speed = 4
+local function halt() cpu.running = false end
+local function run(source, name)
+    local program, why = assemble(source)
+    if not program then print_("error: " .. why); status(why, 0); refresh(); return false, why end
+    halt()
+    reset(program)
+    cls(0)
+    cpu.running = true
+    local mine = program
+    print_("running " .. (name or "program"))
+    task.spawn(function()
+        local owed = 0
+        while cpu.running and cpu.program == mine and W.alive do
+            if cpu.sleep > 0 then cpu.sleep = cpu.sleep - 0.05
+            else
+                owed = owed + SPEEDS[speed] * 0.05
+                while owed >= 1 and cpu.running and cpu.sleep <= 0 do
+                    owed = owed - 1
+                    local ok, message = step()
+                    if not ok then print_(message); status(message); break end
+                end
+            end
+            refresh()
+            task.wait(0.05)
+        end
+    end)
+    return true
+end
+
+local PROGRAMS = {
+    ["hello.asm"] = 'PRINT "Hello from your TCO computer"\nSET R0 0\nloop:\nPIX R0 R0 5\nPIX R0 8 7\nINC R0\nWAIT 1\nJLT R0 16 loop\nPRINT "done"\nHLT',
+    ["count.asm"] = "SET R0 0\nloop:\nINC R0\nPRINT R0\nWAIT 5\nJLT R0 20 loop\nHLT",
+    ["fibonacci.asm"] = "SET R0 0\nSET R1 1\nSET R3 0\nnext:\nPRINT R0\nSET R2 R0\nADD R2 R1\nSET R0 R1\nSET R1 R2\nINC R3\nWAIT 3\nJLT R3 18 next\nHLT",
+    ["primes.asm"] = "SET R0 2\nnext:\nSET R1 2\ntry:\nJEQ R1 R0 prime\nSET R2 R0\nMOD R2 R1\nJEQ R2 0 skip\nINC R1\nJMP try\nprime:\nPRINT R0\nskip:\nINC R0\nJLT R0 100 next\nHLT",
+    ["ball.asm"] = "SET R0 3\nSET R1 1\nSET R2 1\nSET R3 1\nframe:\nPIX R0 R1 0\nADD R0 R2\nADD R1 R3\nJNE R0 0 a\nSET R2 1\na:\nJNE R0 15 b\nSET R2 -1\nb:\nJNE R1 0 c\nSET R3 1\nc:\nJNE R1 15 d\nSET R3 -1\nd:\nPIX R0 R1 4\nWAIT 1\nJMP frame",
+    ["rainbow.asm"] = "SET R2 0\nframe:\nSET R1 0\nrow:\nSET R0 0\ncol:\nSET R3 R0\nADD R3 R1\nADD R3 R2\nMOD R3 8\nADD R3 2\nPIX R0 R1 R3\nINC R0\nJLT R0 16 col\nINC R1\nJLT R1 16 row\nINC R2\nJMP frame",
+    ["paint.asm"] = 'PRINT "Use the D-pad. A changes color"\nSET R0 8\nSET R1 8\nSET R2 2\nloop:\nPIX R0 R1 R2\nKEY R3\nJNE R3 1 a\nDEC R1\na:\nJNE R3 2 b\nINC R1\nb:\nJNE R3 3 c\nDEC R0\nc:\nJNE R3 4 d\nINC R0\nd:\nJNE R3 5 loop\nINC R2\nJLT R2 10 loop\nSET R2 1\nJMP loop',
+    ["stars.asm"] = "frame:\nRND R0 16\nRND R1 16\nRND R2 3\nJNE R2 0 off\nPIX R0 R1 1\nJMP frame\noff:\nPIX R0 R1 0\nJMP frame",
+}
+
+-- ── Apps (built in, drawn on the screen) ──────────────────────
+local app = nil
+local DIGITS = { [0] = "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001",
+    "111100111001111", "111100111101111", "111001001001001", "111101111101111", "111101111001111" }
+local function digit(n, ox, oy, color)
+    local g = DIGITS[n]
+    for i = 0, 14 do pix(ox + i % 3, oy + math.floor(i / 3), g:sub(i + 1, i + 1) == "1" and color or 0) end
+end
+local function life()
+    local now = {}
+    for y = 0, 15 do for x = 0, 15 do now[y * 16 + x] = monitor.get(x, y) ~= 0 end end
+    for y = 0, 15 do for x = 0, 15 do
+        local n = 0
+        for dy = -1, 1 do for dx = -1, 1 do
+            if (dx ~= 0 or dy ~= 0) and now[(y + dy) % 16 * 16 + (x + dx) % 16] then n = n + 1 end
+        end end
+        local alive = now[y * 16 + x]
+        pix(x, y, ((alive and (n == 2 or n == 3)) or (not alive and n == 3)) and 5 or 0)
+    end end
+end
+local APPS = {
+    clock = { every = 1, start = function() cls(0) end, tick = function()
+        local t = os.date("*t")
+        digit(math.floor(t.hour / 10), 1, 2, 6); digit(t.hour % 10, 5, 2, 6)
+        digit(math.floor(t.min / 10), 8, 9, 4); digit(t.min % 10, 12, 9, 4)
+        pix(9 + (t.sec % 2), 4, 1)
+        for x = 0, 15 do pix(x, 15, x <= math.floor(t.sec / 4) and 7 or 0) end
+    end },
+    life = { every = 0.6, start = function()
+        cls(0)
+        for _ = 1, 70 do pix(math.random(0, 15), math.random(0, 15), 5) end
+    end, tick = life },
+    binary = { every = 0.5, start = function(a) cls(0); a.n = 0 end, tick = function(a)
+        a.n = (a.n + 1) % 65536
+        for bit = 0, 15 do
+            local on = bit32.band(a.n, bit32.lshift(1, bit)) ~= 0
+            for y = 6, 9 do pix(15 - bit, y, on and 4 or 11) end
+        end
+        status("Binary counter: " .. a.n)
+    end },
+    ticker = { every = 0.2, start = function(a, text)
+        cls(0)
+        a.columns, a.at = {}, 0
+        local FONT5 = { A = "25755", B = "65656", C = "34443", D = "65556", E = "74647", F = "74644", G = "34553",
+            H = "55755", I = "72227", J = "11152", K = "55655", L = "44447", M = "57755", N = "65555", O = "25552",
+            P = "65644", Q = "25573", R = "65655", S = "34216", T = "72222", U = "55557", V = "55552", W = "55775",
+            X = "55255", Y = "55222", Z = "71247", ["!"] = "22202", [" "] = "00000" }
+        for ch in (tostring(text or "TCO BLOCK HUB") .. "   "):upper():gmatch(".") do
+            local g = FONT5[ch]
+            if g then
+                for col = 0, 2 do
+                    local bits = {}
+                    for row = 1, 5 do bits[row] = bit32.band(tonumber(g:sub(row, row)), bit32.rshift(4, col)) ~= 0 end
+                    table.insert(a.columns, bits)
+                end
+                table.insert(a.columns, {})
+            end
+        end
+    end, tick = function(a)
+        a.at = (a.at + 1) % #a.columns
+        for x = 0, 15 do
+            local column = a.columns[(a.at + x) % #a.columns + 1]
+            for row = 1, 5 do pix(x, row + 4, column[row] and 3 or 0) end
+        end
+    end },
+}
+local function stopApp() app = nil end
+local function openApp(name, arg)
+    local def = APPS[name]
+    if not def then return false end
+    halt()
+    local a = {}
+    app = a
+    def.start(a, arg)
+    def.tick(a)
+    task.spawn(function()
+        while app == a and W.alive do
+            task.wait(def.every)
+            if app ~= a then break end
+            def.tick(a)
+            refresh()
+        end
+    end)
+    print_("opened " .. name)
+    return true
+end
+
+-- ── Shell ─────────────────────────────────────────────────────
+local function sourceOf(name)
+    return data.files[name] or PROGRAMS[name] or data.files[name .. ".asm"] or PROGRAMS[name .. ".asm"]
+end
+local editorText, editorName = PROGRAMS["hello.asm"], "hello.asm"
+local COMMANDS = "help clear echo time calc bin hex ls cat run edit rm open stop ticker screen mem about reboot"
+local function shell(line)
+    local cmd, rest = line:match("^%s*(%S+)%s*(.-)%s*$")
+    if not cmd then return end
+    cmd = cmd:lower()
+    print_("> " .. line)
+    if cmd == "help" then
+        print_("commands: " .. COMMANDS)
+        print_("apps: clock, life, binary, ticker <text>")
+    elseif cmd == "clear" then table.clear(output)
+    elseif cmd == "echo" then print_(rest)
+    elseif cmd == "time" then print_(os.date("%H:%M:%S"))
+    elseif cmd == "calc" then
+        local ok, result = pcall(calc, rest)
+        print_(ok and tostring(result) or "calc error: " .. tostring(result):gsub("^.-:%d+: ", ""))
+    elseif cmd == "bin" or cmd == "hex" then
+        local n = tonumber(rest)
+        if not n or n < 0 or n > 2 ^ 31 or n % 1 ~= 0 then print_("give a whole number")
+        elseif cmd == "hex" then print_(string.format("0x%X", n))
+        else
+            local bits = ""
+            repeat bits = tostring(n % 2) .. bits; n = math.floor(n / 2) until n == 0
+            print_(bits)
+        end
+    elseif cmd == "ls" then
+        local names = {}
+        for name in pairs(PROGRAMS) do table.insert(names, name) end
+        for name in pairs(data.files) do if not PROGRAMS[name] then table.insert(names, name .. "*") end end
+        table.sort(names)
+        print_(table.concat(names, "  "))
+    elseif cmd == "cat" then print_(sourceOf(rest) or "no such file")
+    elseif cmd == "run" then
+        local source = sourceOf(rest)
+        if source then stopApp(); run(source, rest) else print_("no such file") end
+    elseif cmd == "edit" then
+        editorName = rest ~= "" and rest or "new.asm"
+        editorText = sourceOf(rest) or "PRINT \"new program\"\nHLT"
+        if win then win.open("Code") end
+    elseif cmd == "rm" then
+        if data.files[rest] then data.files[rest] = nil; save(); print_("removed " .. rest)
+        else print_("only your own files can be removed") end
+    elseif cmd == "open" then if not openApp(rest:lower()) then print_("apps: clock, life, binary, ticker") end
+    elseif cmd == "ticker" then openApp("ticker", rest ~= "" and rest or nil)
+    elseif cmd == "stop" then stopApp(); halt(); print_("stopped")
+    elseif cmd == "screen" then print_(monitor.built and "monitor is built" or "press Build monitor")
+    elseif cmd == "mem" then print_("R0-R7: " .. cpu.r[0] .. " " .. table.concat(cpu.r, " ") .. "  ran " .. cpu.count)
+    elseif cmd == "about" then print_("TCO-8 CPU · 8 registers · 256 memory · 16x16 screen · WIP")
+    elseif cmd == "reboot" then stopApp(); halt(); reset(nil); cls(0); table.clear(output); print_("TCO-OS 1.0 (WIP). Type help")
+    else print_("unknown command, type help") end
+end
+
+-- ══ LOGIC CIRCUITS ════════════════════════════════════════════
+local CW, CH = 12, 10
+local PARTS = { "Empty", "Wire", "Switch", "Button", "Lamp", "NOT", "AND", "OR", "XOR", "NAND", "NOR",
+    "Repeater", "Clock", "Bridge" }
+local P = {}
+for i, name in ipairs(PARTS) do P[name] = i - 1 end
+local DIRS = { [0] = { 0, -1 }, { 1, 0 }, { 0, 1 }, { -1, 0 } }  -- up right down left
+local grid = {}
+local power = {}             -- cells that are currently lit
+local out = {}               -- gate outputs from the last tick
+local ticks = 0
+local function cellAt(x, y)
+    if x < 0 or y < 0 or x >= CW or y >= CH then return nil end
+    return grid[y * CW + x + 1]
+end
+local function emptyGrid()
+    for i = 1, CW * CH do grid[i] = { part = 0, dir = 1, on = false, held = 0 } end
+    table.clear(power); table.clear(out); ticks = 0
+end
+emptyGrid()
+local GATES = { [P.NOT] = true, [P.AND] = true, [P.OR] = true, [P.XOR] = true, [P.NAND] = true, [P.NOR] = true,
+    [P.Repeater] = true }
+-- is the cell at (x,y) pushing power in direction d?
+local function emits(x, y, d)
+    local c = cellAt(x, y)
+    if not c then return false end
+    local i = y * CW + x + 1
+    if c.part == P.Switch then return c.on
+    elseif c.part == P.Button then return c.held > 0
+    elseif c.part == P.Clock then return math.floor(ticks / 3) % 2 == 0
+    elseif GATES[c.part] then return c.dir == d and out[i] == true end
+    return false
+end
+local function solve()
+    -- wires: flood each network, bridges pass straight through
+    local lit, visited = {}, {}
+    for y = 0, CH - 1 do
+        for x = 0, CW - 1 do
+            if cellAt(x, y).part == P.Wire and not visited[x .. "," .. y] then
+                local net, queue, on = {}, { { x, y } }, false
+                visited[x .. "," .. y] = true
+                while #queue > 0 do
+                    local at = table.remove(queue)
+                    table.insert(net, at)
+                    for d = 0, 3 do
+                        local dx, dy = DIRS[d][1], DIRS[d][2]
+                        local nx, ny = at[1] + dx, at[2] + dy
+                        local n = cellAt(nx, ny)
+                        while n and n.part == P.Bridge do
+                            table.insert(net, { nx, ny, bridge = true })
+                            nx, ny = nx + dx, ny + dy
+                            n = cellAt(nx, ny)
+                        end
+                        if n then
+                            if n.part == P.Wire then
+                                if not visited[nx .. "," .. ny] then visited[nx .. "," .. ny] = true; table.insert(queue, { nx, ny }) end
+                            elseif emits(nx, ny, (d + 2) % 4) then on = true end
+                        end
+                    end
+                end
+                if on then for _, at in ipairs(net) do lit[at[2] * CW + at[1] + 1] = true end end
+            end
+        end
+    end
+    return lit
+end
+-- is power arriving at (x,y) from side d?
+local function fed(lit, x, y, d)
+    local nx, ny = x + DIRS[d][1], y + DIRS[d][2]
+    local n = cellAt(nx, ny)
+    local opposite = (d + 2) % 4
+    while n and n.part == P.Bridge do
+        nx, ny = nx + DIRS[d][1], ny + DIRS[d][2]
+        n = cellAt(nx, ny)
+    end
+    if not n then return false, false end
+    if n.part == P.Wire then return lit[ny * CW + nx + 1] == true, true end
+    if n.part == P.Empty then return false, false end
+    if GATES[n.part] then return n.dir == opposite and out[ny * CW + nx + 1] == true, n.dir == opposite end
+    if n.part == P.Lamp then return false, false end
+    return emits(nx, ny, opposite), true
+end
+local function tick()
+    ticks = ticks + 1
+    local lit = solve()
+    local nextOut = {}
+    for y = 0, CH - 1 do
+        for x = 0, CW - 1 do
+            local c, i = cellAt(x, y), y * CW + x + 1
+            if GATES[c.part] then
+                local back = (c.dir + 2) % 4
+                if c.part == P.NOT or c.part == P.Repeater then
+                    local on = fed(lit, x, y, back)
+                    if c.part == P.NOT then nextOut[i] = not on else nextOut[i] = on end
+                else
+                    -- inputs are every connected side except the output
+                    local inputs, high = 0, 0
+                    for d = 0, 3 do
+                        if d ~= c.dir then
+                            local on, connected = fed(lit, x, y, d)
+                            if connected then inputs = inputs + 1; if on then high = high + 1 end end
+                        end
+                    end
+                    local v
+                    if c.part == P.AND then v = inputs >= 2 and high == inputs
+                    elseif c.part == P.OR then v = high > 0
+                    elseif c.part == P.XOR then v = high % 2 == 1
+                    elseif c.part == P.NAND then v = not (inputs >= 2 and high == inputs)
+                    else v = high == 0 end
+                    nextOut[i] = v
+                end
+            end
+        end
+    end
+    out = nextOut
+    lit = solve()
+    table.clear(power)
+    for y = 0, CH - 1 do
+        for x = 0, CW - 1 do
+            local c, i = cellAt(x, y), y * CW + x + 1
+            if c.part == P.Wire or c.part == P.Bridge then power[i] = lit[i] == true
+            elseif c.part == P.Lamp then
+                local on = false
+                for d = 0, 3 do if fed(lit, x, y, d) then on = true end end
+                power[i] = on
+            elseif GATES[c.part] then power[i] = out[i] == true
+            elseif c.part ~= P.Empty then power[i] = emits(x, y, 0) end
+            if c.held > 0 then c.held = c.held - 1 end
+        end
+    end
+end
+
+-- ready-made demo circuits
+local function demo(name)
+    emptyGrid()
+    local function put(x, y, part, dir) local c = cellAt(x, y); c.part = P[part]; c.dir = dir or 1 end
+    local function wire(list) for _, c in ipairs(list) do put(c[1], c[2], "Wire") end end
+    if name == "AND gate" or name == "OR gate" or name == "XOR gate" then
+        put(0, 1, "Switch"); put(0, 5, "Switch")
+        wire({ { 1, 1 }, { 2, 1 }, { 3, 1 }, { 3, 2 }, { 1, 5 }, { 2, 5 }, { 3, 5 }, { 3, 4 }, { 4, 3 }, { 5, 3 } })
+        put(3, 3, name:match("^%a+"), 1); put(6, 3, "Lamp")
+    elseif name == "Half adder" then
+        put(0, 1, "Switch"); put(0, 5, "Switch")
+        -- A runs along the top, then down across B on a bridge
+        wire({ { 1, 1 }, { 2, 1 }, { 3, 1 }, { 4, 1 }, { 5, 1 }, { 5, 2 }, { 2, 2 }, { 2, 3 }, { 2, 4 }, { 2, 6 }, { 2, 7 }, { 3, 7 } })
+        put(2, 5, "Bridge")
+        wire({ { 1, 5 }, { 3, 5 }, { 4, 5 }, { 5, 5 }, { 5, 4 }, { 4, 6 } })
+        put(5, 3, "XOR", 1); wire({ { 6, 3 } }); put(7, 3, "Lamp")      -- sum
+        put(4, 7, "AND", 1); wire({ { 5, 7 } }); put(6, 7, "Lamp")      -- carry
+    elseif name == "Blinker" then
+        put(0, 2, "Clock"); wire({ { 1, 2 }, { 2, 2 } }); put(3, 2, "Lamp")
+        put(0, 5, "Clock"); wire({ { 1, 5 } }); put(2, 5, "NOT", 1); wire({ { 3, 5 } }); put(4, 5, "Lamp")
+    elseif name == "Memory latch" then
+        put(0, 2, "Button"); wire({ { 1, 2 } }); put(2, 2, "OR", 1); wire({ { 3, 2 }, { 4, 2 }, { 3, 3 }, { 3, 4 }, { 2, 4 }, { 2, 3 } })
+        put(5, 2, "Lamp")
+    elseif name == "Delay line" then
+        put(0, 3, "Button"); wire({ { 1, 3 } })
+        for x = 2, 8, 2 do put(x, 3, "Repeater", 1); put(x + 1, 3, "Wire"); put(x + 1, 2, "Lamp") end
+    elseif name == "Alarm (NOT)" then
+        put(0, 3, "Switch"); wire({ { 1, 3 } }); put(2, 3, "NOT", 1); wire({ { 3, 3 } }); put(4, 3, "Lamp")
+    end
+end
+local DEMO_NAMES = { "AND gate", "OR gate", "XOR gate", "Alarm (NOT)", "Half adder", "Blinker", "Memory latch", "Delay line" }
+
+local function circuitCode()
+    local t = {}
+    for i = 1, CW * CH do t[i] = string.format("%x%d%d", grid[i].part, grid[i].dir, grid[i].on and 1 or 0) end
+    return "CIR:" .. table.concat(t)
+end
+local function loadCircuit(text)
+    local body = text:match("^%s*CIR:(%x+)%s*$")
+    if not body or #body ~= CW * CH * 3 then return false end
+    emptyGrid()
+    for i = 1, CW * CH do
+        local part = tonumber(body:sub(i * 3 - 2, i * 3 - 2), 16)
+        local dir = tonumber(body:sub(i * 3 - 1, i * 3 - 1))
+        grid[i] = { part = PARTS[part + 1] and part or 0, dir = DIRS[dir] and dir or 1, on = body:sub(i * 3, i * 3) == "1", held = 0 }
+    end
+    return true
+end
+
+-- the circuit can be laid out as a floor board: stand on a switch to flip it
+local circuitBoard = W.board(CW, CH, false)
+local COLOR = { [P.Empty] = 0, [P.Wire] = 12, [P.Switch] = 8, [P.Button] = 9, [P.Lamp] = 11, [P.NOT] = 7, [P.AND] = 5,
+    [P.OR] = 6, [P.XOR] = 3, [P.NAND] = 10, [P.NOR] = 1, [P.Repeater] = 7, [P.Clock] = 8, [P.Bridge] = 12 }
+local function colorOf(i)
+    local c = grid[i]
+    if power[i] then
+        if c.part == P.Wire or c.part == P.Bridge then return 2 end
+        if c.part == P.Lamp then return 4 end
+        return 2
+    end
+    return COLOR[c.part]
+end
+local function paintCircuit()
+    for y = 0, CH - 1 do for x = 0, CW - 1 do circuitBoard.set(x, y, colorOf(y * CW + x + 1)) end end
+end
+local simOn, simToken, standing = false, 0, {}
+local function press(x, y)
+    local c = cellAt(x, y)
+    if not c then return end
+    if c.part == P.Switch then c.on = not c.on
+    elseif c.part == P.Button then c.held = 6 end
+end
+local function simulate(on)
+    simOn = on
+    simToken = simToken + 1
+    if not on then return end
+    local mine = simToken
+    task.spawn(function()
+        while simToken == mine and W.alive do
+            if circuitBoard.built then
+                for _, p in ipairs(PlayersSvc:GetPlayers()) do
+                    local root = W.root(p)
+                    local x, y
+                    if root then x, y = circuitBoard.cellAt(root.Position) end
+                    local key = x and (y * CW + x) or -1
+                    if standing[p.Name] ~= key then
+                        standing[p.Name] = key
+                        if x then press(x, y) end
+                    end
+                end
+            end
+            tick()
+            paintCircuit()
+            refresh()
+            task.wait(0.25)
+        end
+    end)
+end
+
+-- ══ WINDOW ════════════════════════════════════════════════════
+win = Hub.kit.window({ name = "TCOComputer", title = "💻 TCO COMPUTER (WIP)", w = 460, h = 430,
+    pages = { "Terminal", "Code", "Screen", "Circuit", "Help" },
+    onStop = function() stopApp(); halt(); simulate(false); status("Everything stopped") end })
+local tp, cp, sp, lp, hp = win.pages.Terminal, win.pages.Code, win.pages.Screen, win.pages.Circuit, win.pages.Help
+
+local outRow = tp.custom(230)
+local outBox = make("Frame", outRow, { Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.fromRGB(4, 8, 16), BorderSizePixel = 0 })
+outBox:SetAttribute("Raw", true)
+local outText = make("TextLabel", outBox, { Position = UDim2.fromOffset(6, 4), Size = UDim2.new(1, -12, 1, -8),
+    BackgroundTransparency = 1, Font = Enum.Font.Code, TextSize = 11, TextColor3 = Color3.fromRGB(90, 255, 140),
+    TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Bottom, TextWrapped = true,
+    ClipsDescendants = true, Text = "" })
+local shellInput
+shellInput = tp.input("Type a command, then press enter", "", function(text)
+    shellInput.Text = ""
+    shell(text); refresh()
+end, 30)
+tp.buttons({ { "help", function() shell("help"); refresh() end }, { "ls", function() shell("ls"); refresh() end },
+    { "clock", function() shell("open clock"); refresh() end }, { "life", function() shell("open life"); refresh() end },
+    { "binary", function() shell("open binary"); refresh() end }, { "ticker", function() shell("ticker"); refresh() end } })
+
+local codeInput
+codeInput = cp.input("Write your program here", editorText, function(text) editorText = text end, 190, true)
+local nameInput
+nameInput = cp.input("file name", editorName, function(text) editorName = text ~= "" and text:sub(1, 20) or editorName end, 26)
+cp.buttons({ { "▶ Run", function()
+    editorText = codeInput.Text
+    stopApp()
+    if run(editorText, editorName) then win.open("Screen") end
+end, PAL.on }, { "⏭ Step", function()
+    editorText = codeInput.Text
+    if not cpu.program or cpu.running then
+        halt()
+        local program, why = assemble(editorText)
+        if not program then status(why); return end
+        reset(program)
+    end
+    local ok, message = step()
+    status(ok and ("line " .. cpu.program[math.max(1, cpu.pc - 1)].line .. " · R0=" .. cpu.r[0] .. " R1=" .. cpu.r[1]
+        .. " R2=" .. cpu.r[2] .. " R3=" .. cpu.r[3]) or message)
+    refresh()
+end }, { "⏹ Halt", function() halt(); status("Halted") end, PAL.off }, { "💾 Save", function()
+    editorText = codeInput.Text
+    data.files[editorName] = editorText:sub(1, 6000); save(); status("Saved " .. editorName)
+end } })
+cp.cycle("Speed: ", SPEEDS, function() return speed end, function(v) speed = v end)
+local demoNames = {}
+for name in pairs(PROGRAMS) do table.insert(demoNames, name) end
+table.sort(demoNames)
+local addProgram = cp.grid(100, 24)
+for _, name in ipairs(demoNames) do
+    addProgram(name, function() editorName, editorText = name, PROGRAMS[name]; codeInput.Text = editorText; nameInput.Text = name end)
+end
+
+local screenRow = sp.custom(224)
+local screenHost = make("Frame", screenRow, { Size = UDim2.fromOffset(224, 224), BackgroundTransparency = 1 })
+local monitorView = W.screen(screenHost, 224, function(x, y) pix(x, y, monitor.get(x, y) == 0 and 5 or 0); refresh() end)
+local KEYCODE = { up = 1, down = 2, left = 3, right = 4, a = 5 }
+for _, b in ipairs({ { "▲", "up", 1, 0 }, { "◀", "left", 0, 1 }, { "A", "a", 1, 1 }, { "▶", "right", 2, 1 }, { "▼", "down", 1, 2 } }) do
+    Hub.kit.button(screenRow, b[1], function() keyNow = KEYCODE[b[2]] end, PAL.pill, UDim2.fromOffset(60, 52),
+        UDim2.new(1, -196 + b[3] * 64, 0, 30 + b[4] * 56))
+end
+sp.buttons({ { "🧱 Build monitor (256)", function()
+    if monitor.built then showPopup("⚠️  Already built"); return end
+    status("Building the monitor...")
+    monitor.build(0, function() status("Monitor built", 1) end)
+end, PAL.pillSel }, { "🗑 Remove monitor", function() monitor.remove(); status("Monitor removed") end, PAL.off },
+    { "Clear screen", function() stopApp(); halt(); cls(0); refresh() end } })
+sp.note("Tap a pixel to toggle it (draw your own start for Life).", 16)
+
+local tool, rotate = P.Wire, false
+lp.cycle("Part: ", PARTS, function() return tool + 1 end, function(v) tool = v - 1 end)
+lp.toggle("Rotate mode (tap a gate to turn it)", function() return rotate end, function(v) rotate = v end)
+local circuitHost = lp.custom(220)
+local circuitScreen = W.screen(circuitHost, 264, function(x, y)
+    local c = cellAt(x, y)
+    if rotate then c.dir = (c.dir + 1) % 4
+    elseif (c.part == P.Switch or c.part == P.Button) and tool ~= P.Empty then press(x, y)
+    else c.part = tool; c.on, c.held = false, 0; out[y * CW + x + 1] = nil end
+    tick(); paintCircuit(); refresh()
+end)
+lp.buttons({ { "▶ Power on", function() simulate(true); status("Circuit is live") end, PAL.on },
+    { "⏸ Pause", function() simulate(false); status("Paused") end }, { "🧹 Clear", function() emptyGrid(); paintCircuit(); refresh() end, PAL.off } })
+lp.buttons({ { "🧱 Build in world", function()
+    if circuitBoard.built then showPopup("⚠️  Already built"); return end
+    paintCircuit()
+    circuitBoard.build(0, function() status("Stand on purple switches to flip them", 1); simulate(true) end)
+end, PAL.pillSel }, { "🗑 Remove", function() circuitBoard.remove() end, PAL.off } })
+lp.section("Demos")
+local addDemo = lp.grid(100, 24)
+for _, name in ipairs(DEMO_NAMES) do
+    addDemo(name, function() demo(name); tick(); paintCircuit(); if not simOn then simulate(true) end; refresh() end)
+end
+lp.section("Your circuits")
+lp.buttons({ { "💾 Save", function()
+    if #data.circuits >= 6 then table.remove(data.circuits, 1) end
+    table.insert(data.circuits, circuitCode()); save(); refresh()
+end }, { "📤 Copy code", function()
+    local ok = pcall(function() setclipboard(circuitCode()) end)
+    showPopup(ok and "📤  Circuit code copied" or "⚠️  No clipboard")
+end } })
+local circuitInput
+circuitInput = lp.input("Paste a circuit code, then tap outside", "", function(text)
+    if text == "" then return end
+    showPopup(loadCircuit(text) and "✅  Circuit loaded" or "⚠️  That is not a circuit code")
+    circuitInput.Text = ""; refresh()
+end, 30)
+local savedCircuits = {}
+for i = 1, 6 do
+    savedCircuits[i] = lp.buttons({ { "", function() if data.circuits[i] then loadCircuit(data.circuits[i]); tick(); refresh() end end } })
+end
+
+hp.section("This tab is WIP")
+hp.note("TCO has no redstone, so the script does the thinking and your blocks show the result.", 30)
+hp.section("Assembly")
+hp.note("SET ADD SUB MUL DIV MOD INC DEC AND OR XOR SHL SHR RND (register, value)", 30)
+hp.note("JMP label · JEQ JNE JLT JGT a b label · CALL label · RET", 30)
+hp.note("PUSH v · POP r · LDM r addr · STM addr v", 16)
+hp.note("PIX x y color · GET r x y · CLS color · PRINT r or \"text\"", 30)
+hp.note("KEY r (1 up 2 down 3 left 4 right 5 A) · WAIT tenths · HLT", 30)
+hp.note("Colors: 0 dark 1 white 2 red 3 orange 4 yellow 5 green 6 cyan 7 blue 8 purple 9 pink 10 black 11 gray 12 brown", 30)
+hp.section("Circuits")
+hp.note("Gates point one way. Inputs come from the other sides. A bridge lets two wires cross.", 30)
+
+win.onRefresh(function()
+    local first = math.max(1, #output - 17)
+    outText.Text = table.concat(output, "\n", first, #output)
+    if win.current == "Screen" then monitorView.draw(monitor) end
+    if win.current == "Circuit" then
+        for i = 1, CW * CH do circuitBoard.cells[i] = colorOf(i) end
+        local ICON = { [P.Switch] = "S", [P.Button] = "B", [P.Lamp] = "◉", [P.NOT] = "N", [P.AND] = "&", [P.OR] = "≥",
+            [P.XOR] = "X", [P.NAND] = "D", [P.NOR] = "R", [P.Repeater] = "", [P.Clock] = "⏱", [P.Bridge] = "+" }
+        local ARROWS = { [0] = "↑", "→", "↓", "←" }
+        circuitScreen.draw(circuitBoard, function(x, y)
+            local c = cellAt(x, y)
+            if GATES[c.part] then return ICON[c.part] .. ARROWS[c.dir] end
+            return ICON[c.part] or ""
+        end)
+        for i, b in ipairs(savedCircuits) do
+            b.Parent.Visible = data.circuits[i] ~= nil
+            b.Text = "📦 Circuit " .. i
+        end
+    end
+end)
+
+W.onClose(function() stopApp(); halt(); simulate(false) end)
+local function open(page) win.open(page); win.refresh() end
+Hub.computer_api = { open = open, shell = shell, output = function() return output end, run = run, assemble = assemble,
+    cpu = cpu, step = step, calc = calc, demo = demo, tick = tick, power = power, grid = grid, press = press,
+    cellAt = cellAt, monitor = monitor, halt = function() stopApp(); halt(); simulate(false) end, programs = PROGRAMS,
+    demos = DEMO_NAMES, code = circuitCode, load = loadCircuit, simulate = simulate, stopApp = stopApp }
+
+W.tab(Hub.computer, function()
+    mkSec("Computer (WIP)")
+    mkInfoRow("A work in progress. It may not work in every server.")
+    mkBtn("💻  Open terminal", function() open("Terminal") end)
+    mkBtn("⌨️  Program the CPU", function() open("Code") end)
+    mkBtn("🖥  Screen and monitor", function() open("Screen") end)
+    mkBtn("🔌  Logic circuits", function() open("Circuit") end)
+    mkBtn("🕒  Block clock", function() open("Screen"); openApp("clock") end)
+    mkBtn("🧬  Game of Life", function() open("Screen"); openApp("life") end)
+    mkBtn("📜  Scrolling sign", function() open("Screen"); openApp("ticker") end)
+    mkBtn("⏹  Stop computer", function() stopApp(); halt(); simulate(false) end)
+end)
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  CAMERA · ANIMATOR · FRIENDS
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local W = Hub.world
+if not (W and Hub.camera) then return end
+local PlayersSvc = game:GetService("Players")
+local Http = game:GetService("HttpService")
+local Run = game:GetService("RunService")
+local UIS = game:GetService("UserInputService")
+local Lighting = game:GetService("Lighting")
+local World = game:GetService("Workspace")
+local LPl = PlayersSvc.LocalPlayer
+local V3 = Vector3.new
+
+local FILE = "TCOStudio.json"
+local data = { shots = {}, anims = {}, friends = {}, perms = { games = true, builds = true, auto = false, notify = true,
+    highlight = false } }
+pcall(function()
+    local saved = Http:JSONDecode(readfile(FILE))
+    for k, v in pairs(saved) do
+        if k == "perms" then for p, x in pairs(v) do if type(x) == "boolean" and data.perms[p] ~= nil then data.perms[p] = x end end
+        elseif data[k] and type(v) == "table" then data[k] = v end
+    end
+end)
+local function save() pcall(function() writefile(FILE, Http:JSONEncode(data)) end) end
+
+local function playerList()
+    local out = {}
+    for _, p in ipairs(PlayersSvc:GetPlayers()) do if p ~= LPl then table.insert(out, p) end end
+    table.sort(out, function(a, b) return a.Name < b.Name end)
+    return out
+end
+
+-- ══ CAMERA ════════════════════════════════════════════════════
+do
+local cam = World.CurrentCamera
+local win
+local state = { mode = nil, pos = V3(0, 20, 0), yaw = 0, pitch = 0, t = 0, center = V3(0, 0, 0) }
+local step, shotSpeed, distance, loop = 4, 3, 40, true
+local saved = nil
+local function status(text, fraction) if win then win.status(text, fraction) end end
+local function take(mode)
+    cam = World.CurrentCamera
+    if not saved then
+        local root = W.root()
+        saved = { type = cam.CameraType, subject = cam.CameraSubject, fov = cam.FieldOfView, anchored = root ~= nil and root.Anchored == true }
+    end
+    state.mode, state.t = mode, 0
+    cam.CameraType = Enum.CameraType.Scriptable
+end
+local function release()
+    state.mode = nil
+    if not saved then return end
+    cam.CameraType = saved.type or Enum.CameraType.Custom
+    cam.FieldOfView = saved.fov or 70
+    local ch = LPl.Character
+    cam.CameraSubject = (ch and ch:FindFirstChildOfClass("Humanoid")) or saved.subject
+    local root = W.root()
+    if root then root.Anchored = saved.anchored end
+    saved = nil
+    status("Camera back to normal")
+end
+local function cf()
+    local look = V3(math.sin(state.yaw) * math.cos(state.pitch), math.sin(state.pitch), -math.cos(state.yaw) * math.cos(state.pitch))
+    return CFrame.lookAt(state.pos, state.pos + look), look
+end
+local function freecam()
+    if state.mode == "free" then release(); return end
+    take("free")
+    local root = W.root()
+    if root then root.Anchored = true end
+    local look = cam.CFrame.LookVector
+    state.pos = cam.CFrame.Position
+    state.yaw, state.pitch = math.atan2(look.X, -look.Z), math.asin(math.clamp(look.Y, -1, 1))
+    status("Freecam: use the buttons or WASD + Q E")
+end
+local function move(forward, side, up)
+    if state.mode ~= "free" then freecam() end
+    local _, look = cf()
+    local right = V3(math.cos(state.yaw), 0, math.sin(state.yaw))
+    state.pos = state.pos + look * (forward * step) + right * (side * step) + V3(0, up * step, 0)
+    cam.CFrame = cf()
+end
+local function turn(yaw, pitch)
+    if state.mode ~= "free" then freecam() end
+    state.yaw = state.yaw + math.rad(yaw * 15)
+    state.pitch = math.clamp(state.pitch + math.rad(pitch * 10), -1.4, 1.4)
+    cam.CFrame = cf()
+end
+-- the middle of your build, or you if you have none
+local function focus()
+    local folder = W.mine()
+    local sum, n = V3(0, 0, 0), 0
+    local root = W.root()
+    for _, b in ipairs(folder and folder:GetChildren() or {}) do
+        if b:IsA("BasePart") and (not root or (b.Position - root.Position).Magnitude < 250) then sum = sum + b.Position; n = n + 1 end
+    end
+    if n > 0 then return sum / n end
+    return root and root.Position or V3(0, 0, 0)
+end
+local SHOTS = { "Orbit", "Spiral rise", "Crane up", "Dolly in", "Flyby", "Top down", "Low sweep", "Follow me" }
+local function shot(name)
+    take(name)
+    state.center = focus()
+    status("Shot: " .. name)
+end
+local function shotCFrame(name, t)
+    local c, d = state.center, distance
+    local a = t * shotSpeed * 0.15
+    local wave = (math.sin(t * shotSpeed * 0.2) + 1) / 2
+    local from, to = c, c
+    if name == "Orbit" then from = c + V3(math.cos(a) * d, d * 0.5, math.sin(a) * d)
+    elseif name == "Spiral rise" then from = c + V3(math.cos(a) * d, d * 0.1 + wave * d, math.sin(a) * d)
+    elseif name == "Crane up" then from = c + V3(0, wave * d * 1.3 + 4, d)
+    elseif name == "Dolly in" then from = c + V3(0, d * 0.3, d * (1.6 - wave * 1.2))
+    elseif name == "Flyby" then from = c + V3(-d * 1.5 + wave * d * 3, d * 0.4, d * 0.8)
+    elseif name == "Top down" then from = c + V3(math.cos(a) * 0.1, d * 1.6, math.sin(a) * 0.1)
+    elseif name == "Low sweep" then from = c + V3(math.cos(a) * d, 4, math.sin(a) * d); to = c + V3(0, d * 0.25, 0)
+    elseif name == "Follow me" then
+        local root = W.root()
+        to = root and root.Position or c
+        from = to + V3(math.cos(a) * d * 0.5, d * 0.25, math.sin(a) * d * 0.5)
+    end
+    return CFrame.lookAt(from, to)
+end
+local function frameList()
+    local out = {}
+    for i, k in ipairs(data.shots) do out[i] = CFrame.lookAt(V3(k[1], k[2], k[3]), V3(k[4], k[5], k[6])) end
+    return out
+end
+local function addKey()
+    if #data.shots >= 12 then showPopup("⚠️  12 keyframes max"); return end
+    cam = World.CurrentCamera
+    local p, q = cam.CFrame.Position, cam.CFrame.Position + cam.CFrame.LookVector * 10
+    table.insert(data.shots, { p.X, p.Y, p.Z, q.X, q.Y, q.Z })
+    save(); status(#data.shots .. " keyframes")
+end
+local function playPath()
+    if #data.shots < 2 then showPopup("⚠️  Add at least 2 keyframes"); return end
+    take("path")
+    status("Playing your camera path")
+end
+W.connect(Run.RenderStepped, function(dt)
+    if not state.mode then return end
+    state.t = state.t + dt
+    if state.mode == "free" then
+        local f, s, u = 0, 0, 0
+        if not UIS:GetFocusedTextBox() then
+            local function down(k) return UIS:IsKeyDown(Enum.KeyCode[k]) end
+            if down("W") then f = 1 elseif down("S") then f = -1 end
+            if down("D") then s = 1 elseif down("A") then s = -1 end
+            if down("E") then u = 1 elseif down("Q") then u = -1 end
+        end
+        if f ~= 0 or s ~= 0 or u ~= 0 then
+            local _, look = cf()
+            local speed = step * dt * 10
+            state.pos = state.pos + look * (f * speed) + V3(math.cos(state.yaw), 0, math.sin(state.yaw)) * (s * speed) + V3(0, u * speed, 0)
+        end
+        cam.CFrame = cf()
+    elseif state.mode == "path" then
+        local frames = frameList()
+        local each = 6 / shotSpeed
+        local total = (#frames - 1) * each
+        local at = state.t
+        if at >= total then
+            if loop then at = at % total else release(); return end
+        end
+        local i = math.floor(at / each) + 1
+        local k = (at % each) / each
+        k = k * k * (3 - 2 * k)
+        cam.CFrame = frames[i]:Lerp(frames[math.min(i + 1, #frames)], k)
+    elseif state.mode ~= "spectate" then cam.CFrame = shotCFrame(state.mode, state.t) end
+end)
+
+local watching = 0
+local function spectate()
+    local others = playerList()
+    if #others == 0 then showPopup("⚠️  Nobody else is here"); return end
+    watching = watching % #others + 1
+    local p = others[watching]
+    local hum = p.Character and p.Character:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    take("spectate")
+    cam.CameraType = Enum.CameraType.Custom
+    cam.CameraSubject = hum
+    status("Watching " .. p.Name)
+end
+
+local LOOKS = { "Normal", "Noir", "Warm", "Cool", "Vivid", "Dream", "Night vision" }
+local LOOK = { Noir = { -1, 0.25, 0, { 255, 255, 255 } }, Warm = { 0.1, 0.05, 0.02, { 255, 225, 190 } },
+    Cool = { 0, 0.05, 0, { 190, 215, 255 } }, Vivid = { 0.6, 0.2, 0, { 255, 255, 255 } },
+    Dream = { 0.2, -0.15, 0.12, { 235, 210, 255 } }, ["Night vision"] = { -0.4, 0.3, 0.15, { 130, 255, 150 } } }
+local look, effect, hour, oldHour = 1, nil, nil, nil
+local function setLook(i)
+    look = i
+    if effect then effect:Destroy(); effect = nil end
+    local l = LOOK[LOOKS[i]]
+    if not l then return end
+    effect = Instance.new("ColorCorrectionEffect")
+    effect.Saturation, effect.Contrast, effect.Brightness = l[1], l[2], l[3]
+    effect.TintColor = Color3.fromRGB(l[4][1], l[4][2], l[4][3])
+    effect.Parent = Lighting
+end
+local function setHour(v)
+    if not oldHour then oldHour = Lighting.ClockTime end
+    hour = v; Lighting.ClockTime = v
+end
+local function photo(seconds)
+    status("Photo mode for " .. seconds .. "s")
+    task.delay(0.3, function()
+        Hub.gui.Enabled = false
+        task.delay(seconds, function() Hub.gui.Enabled = true end)
+    end)
+end
+local function restore()
+    release(); setLook(1)
+    if oldHour then Lighting.ClockTime = oldHour; oldHour, hour = nil, nil end
+    Hub.gui.Enabled = true
+end
+
+win = Hub.kit.window({ name = "CameraStudio", title = "🎥 CAMERA STUDIO", w = 440, h = 390,
+    pages = { "Free", "Shots", "Path", "Look" }, onStop = release,
+    foot = { { "📸 Photo (5s)", function() photo(5) end, PAL.pillSel }, { "↩ Normal camera", restore, PAL.off } } })
+local fp, sp, pp, lp = win.pages.Free, win.pages.Shots, win.pages.Path, win.pages.Look
+fp.buttons({ { "🎥 Freecam on / off", freecam, PAL.on } })
+fp.slider("Step size", function() return step end, function(v) step = v end, 1, 20, 1)
+fp.buttons({ { "⬆ Up", function() move(0, 0, 1) end }, { "▲ Forward", function() move(1, 0, 0) end }, { "⬇ Down", function() move(0, 0, -1) end } }, 40)
+fp.buttons({ { "◀ Left", function() move(0, -1, 0) end }, { "▼ Back", function() move(-1, 0, 0) end }, { "▶ Right", function() move(0, 1, 0) end } }, 40)
+fp.buttons({ { "↺ Turn left", function() turn(-1, 0) end }, { "↻ Turn right", function() turn(1, 0) end },
+    { "Look up", function() turn(0, 1) end }, { "Look down", function() turn(0, -1) end } })
+sp.note("Shots circle the middle of your build (or you).", 16)
+sp.slider("Speed", function() return shotSpeed end, function(v) shotSpeed = v end, 1, 10, 1)
+sp.slider("Distance", function() return distance end, function(v) distance = v end, 10, 150, 5)
+local addShot = sp.grid(130, 30)
+for _, name in ipairs(SHOTS) do addShot(name, function() shot(name) end) end
+sp.buttons({ { "👀 Spectate next player", spectate } })
+pp.note("Move the freecam, add keyframes, then play your own camera move.", 30)
+pp.buttons({ { "➕ Add keyframe", addKey, PAL.on }, { "⌫ Remove last", function() table.remove(data.shots); save(); win.refresh() end },
+    { "🧹 Clear", function() table.clear(data.shots); save(); win.refresh() end, PAL.off } })
+pp.buttons({ { "▶ Play path", playPath, PAL.pillSel } })
+pp.toggle("Loop", function() return loop end, function(v) loop = v end)
+local keyNote = pp.note("", 20)
+win.onRefresh(function() keyNote.Text = #data.shots .. " keyframes saved" end)
+lp.cycle("Filter (only you): ", LOOKS, function() return look end, setLook)
+lp.slider("Time of day", function() return hour or math.floor(Lighting.ClockTime or 14) end, setHour, 0, 24, 1)
+lp.slider("Zoom (FOV)", function() return math.floor(World.CurrentCamera.FieldOfView or 70) end,
+    function(v) World.CurrentCamera.FieldOfView = v end, 20, 120, 5)
+
+W.onClose(restore)
+local function open(page) win.open(page); win.refresh() end
+Hub.camera_api = { open = open, freecam = freecam, move = move, turn = turn, shot = shot, addKey = addKey, play = playPath,
+    halt = restore, mode = function() return state.mode end, keys = data.shots, spectate = spectate, look = setLook }
+W.tab(Hub.camera, function()
+    mkSec("Camera")
+    mkInfoRow("Only you see these. Nothing here changes the game for others.")
+    mkBtn("🎥  Freecam", function() freecam(); open("Free") end)
+    mkBtn("🎬  Cinematic shots", function() open("Shots") end)
+    mkBtn("🛤  My camera path", function() open("Path") end)
+    mkBtn("🎨  Filters and time", function() open("Look") end)
+    mkBtn("👀  Spectate", spectate)
+    mkBtn("📸  Photo mode (hide UI)", function() photo(5) end)
+    mkBtn("↩  Normal camera", restore)
+end)
+end
+
+-- ══ ANIMATOR ══════════════════════════════════════════════════
+do
+local win
+local function status(text, fraction) if win then win.status(text, fraction) end end
+local SIZES = { 8, 12, 16 }
+local sizeAt, fps, ink = 2, 4, 6
+local boardA = W.board(12, 12, true)
+local frames = { {} }
+local current, playing, token = 1, nil, 0
+local formula = "(x+y+t)%7+2"
+local function ensure()
+    local n = SIZES[sizeAt]
+    if boardA.w ~= n then
+        if boardA.built then boardA.remove() end
+        boardA = W.board(n, n, true)
+    end
+    return n
+end
+local function draw(fn)
+    local n = ensure()
+    for y = 0, n - 1 do
+        for x = 0, n - 1 do boardA.set(x, y, fn(x, y, n) or 0) end
+    end
+    if win and win.frame.Visible then win.refresh() end
+end
+local function stop()
+    token = token + 1
+    playing = nil
+end
+local heat = {}
+local ANIMS = {
+    { "Rainbow wave", function(x, y, n, t) return (x + y + t) % 8 + 2 end },
+    { "Bouncing ball", function(x, y, n, t)
+        local span = n - 2
+        local bx = math.abs((t % (span * 2)) - span)
+        local by = math.abs(((t * 2 + 3) % (span * 2)) - span) // 1
+        return (x >= bx and x <= bx + 1 and y >= by and y <= by + 1) and 4 or 0
+    end },
+    { "Spinner", function(x, y, n, t)
+        local c = (n - 1) / 2
+        local a = math.atan2(y - c, x - c) - t * 0.4
+        return math.abs(math.sin(a * 2)) > 0.8 and 6 or 0
+    end },
+    { "Heartbeat", function(x, y, n, t)
+        local c = (n - 1) / 2
+        local s = (t % 6 < 2) and 1.0 or 1.25
+        local u, v = (x - c) / c * 1.3 * s, (c - y) / c * 1.3 * s + 0.1
+        return ((u * u + v * v - 1) ^ 3 - u * u * v * v * v <= 0) and 2 or 0
+    end },
+    { "Fireworks", function(x, y, n, t)
+        local burst = t // 8
+        local cx, cy = (burst * 5) % (n - 4) + 2, (burst * 3) % (n - 4) + 2
+        local d = math.sqrt((x - cx) ^ 2 + (y - cy) ^ 2)
+        return math.abs(d - (t % 8)) < 0.6 and (burst % 8 + 2) or 0
+    end },
+    { "Fire", function(x, y, n, t)
+        if y == n - 1 then heat[y * n + x] = math.random(5, 10)
+        else
+            local below = heat[(y + 1) * n + math.clamp(x + math.random(-1, 1), 0, n - 1)] or 0
+            heat[y * n + x] = math.max(0, below - math.random(0, 2))
+        end
+        local h = heat[y * n + x]
+        return h > 7 and 4 or (h > 4 and 3 or (h > 2 and 2 or 0))
+    end },
+    { "Rain", function(x, y, n, t) return (y - t + (x * 7) % 11) % 6 == 0 and 7 or 0 end },
+    { "Snow", function(x, y, n, t) return (y - t // 2 + (x * 5) % 9) % 7 == 0 and 1 or 0 end },
+    { "Rings", function(x, y, n, t)
+        local c = (n - 1) / 2
+        return (math.floor(math.sqrt((x - c) ^ 2 + (y - c) ^ 2)) - t) % 4 == 0 and 8 or 0
+    end },
+    { "Equalizer", function(x, y, n, t)
+        local high = math.floor((math.sin(x * 1.7 + t * 0.7) + math.sin(x * 0.6 - t) + 2) / 4 * n)
+        local from = n - 1 - y
+        return from <= high and (from > n * 0.7 and 2 or (from > n * 0.4 and 4 or 5)) or 0
+    end },
+    { "Checker flash", function(x, y, n, t) return (x + y + t) % 2 == 0 and 7 or 1 end },
+    { "Arrow march", function(x, y, n, t) return (x - math.abs(y - n // 2) - t) % 5 == 0 and 4 or 0 end },
+    { "Loading bar", function(x, y, n, t)
+        if y < n // 2 - 1 or y > n // 2 then return 0 end
+        return x <= t % (n + 3) and 5 or 11
+    end },
+}
+local function start(name, every, fn)
+    stop()
+    playing = name
+    local mine = token
+    local t = 0
+    fn(t)
+    status("Playing " .. name)
+    task.spawn(function()
+        while token == mine and W.alive do
+            task.wait(every())
+            if token ~= mine then break end
+            t = t + 1
+            fn(t)
+        end
+    end)
+end
+local function preset(name)
+    for _, a in ipairs(ANIMS) do
+        if a[1] == name then
+            table.clear(heat)
+            start(name, function() return 1 / fps end, function(t) draw(function(x, y, n) return a[2](x, y, n, t) end) end)
+            return true
+        end
+    end
+    return false
+end
+-- your own animation from a math formula using x, y and t
+local function formulaColor(x, y, t)
+    local calc = Hub.computer_api and Hub.computer_api.calc
+    if not calc then return 0 end
+    local text = formula:gsub("%a+", function(w)
+        if w == "x" then return "(" .. x .. ")" elseif w == "y" then return "(" .. y .. ")"
+        elseif w == "t" then return "(" .. t .. ")" end
+        return "?"
+    end)
+    local ok, v = pcall(calc, text)
+    if not ok or v ~= v or v == math.huge or v == -math.huge then return nil end
+    return math.floor(v) % 13
+end
+local function playFormula()
+    if formulaColor(1, 1, 1) == nil then showPopup("⚠️  That formula does not work"); return end
+    start("your formula", function() return 1 / fps end, function(t)
+        draw(function(x, y) return formulaColor(x, y, t % 1000) end)
+    end)
+end
+-- hand drawn frames
+local function showFrame(i)
+    current = math.clamp(i, 1, #frames)
+    local f = frames[current]
+    draw(function(x, y) return f[y * 16 + x] end)
+end
+local function playFrames()
+    if #frames < 2 then showPopup("⚠️  Add at least 2 frames"); return end
+    start("your frames", function() return 1 / fps end, function(t) showFrame(t % #frames + 1) end)
+end
+
+-- ── Light show on your own build (colors are put back) ────────
+local saved = {}
+local function restore()
+    for block, color in pairs(saved) do if block.Parent then W.paint(block, color, nil) end end
+    table.clear(saved)
+end
+local SHOWS = { "Rainbow sweep", "Pulse", "Disco", "Sparkle" }
+local function lightShow(kind)
+    local folder, root = W.mine(), W.root()
+    if not (folder and root) then showPopup("⚠️  You have no blocks"); return end
+    local blocks = {}
+    for _, b in ipairs(folder:GetChildren()) do
+        if b:IsA("BasePart") and (b.Position - root.Position).Magnitude < 120 then table.insert(blocks, b) end
+    end
+    table.sort(blocks, function(a, b) return (a.Position - root.Position).Magnitude < (b.Position - root.Position).Magnitude end)
+    while #blocks > 120 do table.remove(blocks) end
+    if #blocks == 0 then showPopup("⚠️  No blocks nearby"); return end
+    for _, b in ipairs(blocks) do saved[b] = saved[b] or b.Color end
+    start(kind, function() return math.max(0.5, 2 / fps) end, function(t)
+        if W.busy() then return end
+        for i, b in ipairs(blocks) do
+            if b.Parent then
+                if kind == "Rainbow sweep" then W.paint(b, W.colors[(math.floor(b.Position.X / 4 + b.Position.Y / 4) + t) % 8 + 2], nil)
+                elseif kind == "Pulse" then W.paint(b, W.colors[t % 2 == 0 and ink or 0], nil)
+                elseif kind == "Disco" then W.paint(b, W.colors[math.random(2, 9)], nil)
+                elseif (i + t) % 7 == 0 then W.paint(b, W.colors[1], nil)
+                else W.paint(b, saved[b], nil) end
+            end
+        end
+    end)
+end
+
+-- ── Auto door ─────────────────────────────────────────────────
+local door, doorToken = nil, 0
+local DOOR_WHO = { "Everyone", "Friends and me", "Only me" }
+local doorWho, doorSize = 2, 3
+local function allowed(p)
+    if p == LPl or doorWho == 1 then return true end
+    return doorWho == 2 and data.friends[p.Name] == true
+end
+local function removeDoor()
+    doorToken = doorToken + 1
+    if door then door.remove(); door = nil end
+end
+local function buildDoor()
+    removeDoor()
+    local d = W.board(doorSize, doorSize + 1, true)
+    for y = 0, d.h - 1 do for x = 0, d.w - 1 do d.set(x, y, (x + y) % 2 == 0 and 7 or 6) end end
+    door = d
+    local mine = doorToken
+    d.build(0, function()
+        status("Door ready: walk up to it", 1)
+        local middle = d.origin + d.right * ((d.w - 1) * 2)
+        local open = false
+        task.spawn(function()
+            while doorToken == mine and W.alive do
+                local near = false
+                for _, p in ipairs(PlayersSvc:GetPlayers()) do
+                    local root = W.root(p)
+                    if root and allowed(p) then
+                        local gap = root.Position - middle
+                        if V3(gap.X, 0, gap.Z).Magnitude < d.w * 2 + 6 and math.abs(gap.Y) < 16 then near = true end
+                    end
+                end
+                if near ~= open then
+                    open = near
+                    for y = 0, d.h - 1 do
+                        for x = 0, d.w - 1 do
+                            if near then d.hide(x, y) else d.show(x, y) end
+                        end
+                    end
+                end
+                task.wait(0.4)
+            end
+        end)
+    end)
+end
+
+win = Hub.kit.window({ name = "AnimatorStudio", title = "✨ ANIMATOR", w = 440, h = 420,
+    pages = { "Presets", "Draw", "Formula", "My build", "Door" }, onStop = function() stop(); restore(); status("Stopped") end,
+    foot = { { "🧱 Build screen", function()
+        ensure()
+        if boardA.built then showPopup("⚠️  Already built"); return end
+        boardA.build(0, function() status("Screen built", 1) end)
+    end, PAL.pillSel }, { "🗑 Remove screen", function() stop(); boardA.remove() end, PAL.off } } })
+local pp, dp, fp, bp, rp = win.pages.Presets, win.pages.Draw, win.pages.Formula, win.pages["My build"], win.pages.Door
+
+local previewRow = pp.custom(160)
+local previewHost = Hub.kit.make("Frame", previewRow, { Position = UDim2.new(0.5, -80, 0, 0), Size = UDim2.fromOffset(160, 160), BackgroundTransparency = 1 })
+local preview = W.screen(previewHost, 160, function() end)
+local function speedSize(page)
+    page.slider("Frames per second", function() return fps end, function(v) fps = v end, 1, 10, 1)
+    page.cycle("Screen size: ", { "8×8", "12×12", "16×16" }, function() return sizeAt end, function(v) stop(); sizeAt = v; ensure() end)
+end
+speedSize(pp)
+local addAnim = pp.grid(130, 28)
+for _, a in ipairs(ANIMS) do addAnim(a[1], function() preset(a[1]) end) end
+
+dp.swatches((function() local t = {} for i = 0, 12 do t[#t + 1] = W.colors[i] end return t end)(), function(color)
+    for i = 0, 12 do if W.colors[i] == color then ink = i end end
+    win.refresh()
+end)
+local drawNote = dp.note("", 16)
+local drawRow = dp.custom(224)
+local drawHost = Hub.kit.make("Frame", drawRow, { Position = UDim2.new(0.5, -112, 0, 0), Size = UDim2.fromOffset(224, 224), BackgroundTransparency = 1 })
+local drawScreen = W.screen(drawHost, 224, function(x, y)
+    stop()
+    frames[current][y * 16 + x] = ink
+    showFrame(current)
+end)
+dp.buttons({ { "◀ Prev", function() stop(); showFrame(current - 1) end }, { "Next ▶", function() stop(); showFrame(current + 1) end },
+    { "➕ Copy frame", function()
+        if #frames >= 12 then showPopup("⚠️  12 frames max"); return end
+        table.insert(frames, current + 1, table.clone(frames[current])); showFrame(current + 1)
+    end }, { "🗑 Frame", function()
+        if #frames > 1 then table.remove(frames, current) else frames[1] = {} end
+        showFrame(current)
+    end, PAL.off } })
+dp.buttons({ { "▶ Play frames", playFrames, PAL.on }, { "💾 Save", function()
+    if #data.anims >= 6 then table.remove(data.anims, 1) end
+    local packed = {}
+    for i, f in ipairs(frames) do
+        local t = {}
+        for k = 0, 255 do t[k + 1] = string.format("%x", f[k] or 0) end
+        packed[i] = table.concat(t)
+    end
+    table.insert(data.anims, { frames = packed, size = sizeAt }); save(); win.refresh()
+end } })
+local function loadAnim(a)
+    stop(); sizeAt = SIZES[a.size] and a.size or 2
+    frames = {}
+    for i, text in ipairs(a.frames) do
+        local f = {}
+        for k = 0, 255 do f[k] = tonumber(tostring(text):sub(k + 1, k + 1), 16) or 0; if not W.colors[f[k]] then f[k] = 0 end end
+        frames[i] = f
+    end
+    if #frames == 0 then frames = { {} } end
+    showFrame(1)
+end
+local savedAnims = {}
+for i = 1, 6 do savedAnims[i] = dp.buttons({ { "", function() if data.anims[i] then loadAnim(data.anims[i]) end end } }) end
+
+fp.note("Make your own: the answer picks the color. x and y are the pixel, t is time.", 30)
+local formulaBox
+formulaBox = fp.input("(x+y+t)%7+2", formula, function(text) if text ~= "" then formula = text:sub(1, 80) end end, 36)
+fp.buttons({ { "▶ Play formula", function() formula = formulaBox.Text ~= "" and formulaBox.Text or formula; playFormula() end, PAL.on } })
+for _, ex in ipairs({ "(x+y+t)%7+2", "(x*y+t)%13", "((x-6)^2+(y-6)^2+t)%5+4", "(x%4+y%4+t)%3*3" }) do
+    fp.buttons({ { ex, function() formula = ex; formulaBox.Text = ex; playFormula() end } })
+end
+
+bp.note("Recolors your own blocks near you (up to 120), and puts the colors back when stopped.", 30)
+for _, kind in ipairs(SHOWS) do bp.buttons({ { "✨ " .. kind, function() lightShow(kind) end } }) end
+bp.buttons({ { "⏹ Stop and restore colors", function() stop(); restore() end, PAL.off } })
+
+rp.note("A door that opens by itself. It builds in front of you.", 16)
+rp.cycle("Opens for: ", DOOR_WHO, function() return doorWho end, function(v) doorWho = v end)
+rp.slider("Door width", function() return doorSize end, function(v) doorSize = v end, 2, 5, 1)
+rp.buttons({ { "🚪 Build door", buildDoor, PAL.on }, { "🗑 Remove door", removeDoor, PAL.off } })
+
+win.onRefresh(function()
+    if win.current == "Presets" then preview.draw(boardA) end
+    if win.current == "Draw" then drawScreen.draw(boardA) end
+    drawNote.Text = "Brush: " .. W.NAMES[ink] .. " · frame " .. current .. " of " .. #frames
+    for i, b in ipairs(savedAnims) do
+        b.Parent.Visible = data.anims[i] ~= nil
+        if data.anims[i] then b.Text = "📦 Animation " .. i .. " (" .. #data.anims[i].frames .. " frames)" end
+    end
+end)
+local function halt() stop(); restore(); removeDoor() end
+W.onClose(function() stop() end)
+local function open(page) win.open(page); win.refresh() end
+Hub.anim_api = { open = open, preset = preset, stop = function() stop(); restore() end, halt = halt, playFrames = playFrames,
+    formula = function(text) formula = text; playFormula() end, board = function() return boardA end, door = buildDoor,
+    removeDoor = removeDoor, doorBoard = function() return door end, show = lightShow, anims = ANIMS,
+    playing = function() return playing end, frames = function() return frames end }
+W.tab(Hub.animator, function()
+    mkSec("Animator")
+    mkInfoRow("Moving pictures made of your blocks.")
+    mkBtn("✨  Preset animations", function() open("Presets") end)
+    mkBtn("🖌  Draw my own frames", function() open("Draw") end)
+    mkBtn("🧮  Formula animation", function() open("Formula") end)
+    mkBtn("🌈  Light show on my build", function() open("My build") end)
+    mkBtn("🚪  Automatic door", function() open("Door") end)
+    mkBtn("⏹  Stop animations", function() stop(); restore() end)
+end)
+end
+
+-- ══ FRIENDS ═══════════════════════════════════════════════════
+do
+local win
+local function status(text) if win then win.status(text) end end
+local requests, last, marks = {}, {}, {}
+local function isFriend(p) return data.friends[p.Name] == true end
+local function highlight()
+    for _, m in pairs(marks) do m:Destroy() end
+    table.clear(marks)
+    if not data.perms.highlight then return end
+    for _, p in ipairs(playerList()) do
+        if isFriend(p) and p.Character then
+            local m = Instance.new("Highlight")
+            m.FillColor = Color3.fromRGB(48, 120, 255); m.FillTransparency = 0.7
+            m.Adornee = p.Character; m.Parent = Hub.gui
+            marks[p.Name] = m
+        end
+    end
+end
+local SHAPES = { "Cube frame", "Box", "Sphere", "Dome", "Pyramid", "Tower", "Ring", "Stairs", "Spiral stairs", "Heart",
+    "Donut", "Arch" }
+local function doBuild(req)
+    local api = Hub.creator_api
+    if not api then return end
+    if req.kind == "shape" then api.shape(req.value) else api.words(req.value) end
+    api.options.dx, api.options.dy, api.options.dz = 0, 0, 0
+    api.clear()
+    api.preview(false)
+    api.build()
+end
+local HELP = "Friend commands: !games  !play <name>  !stop  !build <shape>  !words <text>"
+local function command(player, message)
+    local cmd, rest = message:match("^!(%a+)%s*(.-)%s*$")
+    if not cmd or player == LPl or not isFriend(player) then return end
+    if last[player.Name] and os.clock() - last[player.Name] < 4 then return end
+    last[player.Name] = os.clock()
+    cmd = cmd:lower()
+    if cmd == "help" then W.say(HELP)
+    elseif (cmd == "games" or cmd == "play" or cmd == "stop") and data.perms.games and Hub.games_api then
+        if cmd == "stop" then Hub.games_api.stop()
+        elseif cmd == "games" then W.say("Games: fall, drop, paintwar, coins, lava, king, meteor, redlight, ttt, connect, quiz")
+        else
+            for _, def in ipairs(Hub.games_api.list) do
+                if def.id == rest:lower() or def.name:lower() == rest:lower() then
+                    Hub.games_api.start(def.id); W.say(player.Name .. " started " .. def.name); return
+                end
+            end
+            W.say("No game called " .. rest:sub(1, 20))
+        end
+    elseif (cmd == "build" or cmd == "words") and data.perms.builds then
+        local req = { who = player.Name }
+        if cmd == "build" then
+            for _, shape in ipairs(SHAPES) do if shape:lower() == rest:lower() then req.kind, req.value = "shape", shape end end
+        else
+            local text = rest:gsub("[^%a%d ]", ""):sub(1, 8)
+            if text:match("%S") then req.kind, req.value = "words", text end
+        end
+        if not req.kind then return end
+        if data.perms.auto and not Builder.running then doBuild(req)
+        elseif #requests < 5 then
+            table.insert(requests, req)
+            showPopup("🤝  " .. player.Name .. " asks you to build " .. req.value)
+            if win and win.frame.Visible then win.refresh() end
+        end
+    end
+end
+W.onChat(command)
+pcall(function()
+    W.connect(PlayersSvc.PlayerAdded, function(p)
+        if data.perms.notify and isFriend(p) then showPopup("🟢  " .. p.Name .. " joined") end
+        task.delay(3, highlight)
+    end)
+    W.connect(PlayersSvc.PlayerRemoving, function(p)
+        if data.perms.notify and isFriend(p) then showPopup("🔴  " .. p.Name .. " left") end
+    end)
+end)
+
+win = Hub.kit.window({ name = "FriendsPanel", title = "🤝 FRIENDS", w = 420, h = 390, pages = { "People", "Permissions", "Requests" } })
+local pp, mp, rp = win.pages.People, win.pages.Permissions, win.pages.Requests
+pp.note("Tap a name to trust or untrust them. Trusted friends show a ★.", 16)
+local rows = {}
+local shownPlayers = {}
+for i = 1, 16 do
+    rows[i] = table.pack(pp.buttons({ { "", function()
+        local p = shownPlayers[i]
+        if not p then return end
+        data.friends[p.Name] = (not data.friends[p.Name]) or nil
+        save(); highlight(); win.refresh()
+    end }, { "Go to", function()
+        local p = shownPlayers[i]
+        local theirs, mine = p and W.root(p), W.root()
+        if theirs and mine then mine.CFrame = CFrame.new(theirs.Position + V3(5, 3, 0)) end
+    end }, { "Say hi", function()
+        local p = shownPlayers[i]
+        if p then W.say("Hi " .. p.Name .. "! Friends can type !help") end
+    end } }))
+end
+local function toggle(label, key)
+    mp.toggle(label, function() return data.perms[key] end, function(v) data.perms[key] = v; save(); highlight() end)
+end
+toggle("Friends can start and stop games", "games")
+toggle("Friends can ask for builds", "builds")
+toggle("Build requests without asking me", "auto")
+toggle("Tell me when friends join or leave", "notify")
+toggle("Highlight friends (only you see it)", "highlight")
+mp.note(HELP, 30)
+mp.buttons({ { "📣 Post the commands in chat", function() W.say(HELP) end, PAL.pillSel } })
+local reqRows = {}
+for i = 1, 5 do
+    reqRows[i] = table.pack(rp.buttons({ { "", function()
+        local req = requests[i]
+        if not req then return end
+        if Builder.running then showPopup("⚠️  A build is still running"); return end
+        table.remove(requests, i); doBuild(req); win.refresh()
+    end, PAL.on }, { "✖ Deny", function() table.remove(requests, i); win.refresh() end, PAL.off } }))
+end
+local none = rp.note("", 20)
+win.onRefresh(function()
+    shownPlayers = playerList()
+    for i, pair in ipairs(rows) do
+        local p = shownPlayers[i]
+        pair[1].Parent.Visible = p ~= nil
+        if p then pair[1].Text = (isFriend(p) and "★ " or "") .. p.Name end
+    end
+    for i, pair in ipairs(reqRows) do
+        local r = requests[i]
+        pair[1].Parent.Visible = r ~= nil
+        if r then pair[1].Text = "✔ " .. r.who .. ": " .. r.value end
+    end
+    none.Text = #requests == 0 and "No requests waiting." or ""
+end)
+W.onClose(function() for _, m in pairs(marks) do m:Destroy() end end)
+highlight()
+local function open(page) win.open(page); win.refresh() end
+Hub.friends_api = { open = open, command = command, friends = data.friends, perms = data.perms, requests = requests }
+W.tab(Hub.friends, function()
+    mkSec("Friends")
+    mkInfoRow("Trust people to play and build with you.")
+    mkBtn("👥  People", function() open("People") end)
+    mkBtn("🔐  What friends can do", function() open("Permissions") end)
+    mkBtn("📨  Build requests", function() open("Requests") end)
+    mkBtn("📣  Post friend commands", function() W.say(HELP) end)
+end)
+end
+end)()
+
+-- ══════════════════════════════════════════════════════════════
 --  OWNER MODE — password login and 13 owner tools
 --  Note: this is a client script, so the password only keeps the
 --  buttons hidden. Anyone holding the source can edit around it.
@@ -11359,7 +15403,7 @@ local LPl = PlayersSvc.LocalPlayer
 local V3 = Vector3.new
 local make = Hub.kit.make
 local GOLD = Color3.fromRGB(255, 196, 64)
-local BUILD_VERSION = "3.0"
+local BUILD_VERSION = "3.1"
 
 -- ── Saved data ────────────────────────────────────────────────
 local FILE = "TCOOwner.json"
@@ -11680,7 +15724,7 @@ local function visit(i)
 end
 
 -- ── 3. Simple mode ────────────────────────────────────────────
-local TABS = { "Anti Grief", "Pads", "Build", "Creator", "Tools", "Stash", "Unanchor", "Welding", "Mage", "Destruction",
+local TABS = { "Anti Grief", "Pads", "Build", "Creator", "Games", "Computer WIP", "Camera", "Animator", "Friends", "Tools", "Stash", "Unanchor", "Welding", "Mage", "Destruction",
     "Backup", "Settings", "Updates", "Credits" }
 local function applySimple()
     local on = unlocked and data.simple
@@ -11742,7 +15786,7 @@ end
 
 -- ── 13. Config backup ─────────────────────────────────────────
 local CONFIGS = { "TCOHubStyle", "TCOFavourites", "TCOStash", "TCOOwner", "TCOForms", "TCOShow", "TCOQuickBar",
-    "TCOCores", "TCOBlueprints", "TCOWeld", "TCOCreator" }
+    "TCOCores", "TCOBlueprints", "TCOWeld", "TCOCreator", "TCOGames", "TCOCourses", "TCOComputer", "TCOStudio" }
 local function backupConfig()
     if not guard() then return end
     local bundle, n = {}, 0
