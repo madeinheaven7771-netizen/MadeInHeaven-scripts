@@ -1,4 +1,4 @@
--- TCO BLOCK HUB  v3.3  ANTI GRIEF 3.0
+-- TCO BLOCK HUB  v3.4  PADS AND EDITOR HAMMER
 -- Owner and creator: Tramposo (Roblox: A_tramposo)
 -- The Chosen One by TomazDev. Everything that destroys or moves blocks works on YOUR blocks only.
 -- ============================================================
@@ -694,7 +694,7 @@ local function startTrapScan()
             slot.blocks = alive
 
             -- a slot is not armed while you are still picking its blocks
-            if #slot.blocks == 0 or slot.pickMode then continue end
+            if #slot.blocks == 0 or slot.pickMode or slot.moving or slot.spent then continue end
 
             for _, p in ipairs(Players:GetPlayers()) do
                 if p == LP or trapIgnore[p.Name:lower()] then continue end
@@ -707,15 +707,22 @@ local function startTrapScan()
                     if steppedOn(block, char, hrp) then on = true; break end
                 end
                 slot.inside = slot.inside or {}
+                local safe = false
+                if slot.friendsSafe and trapSlots.isFriend then
+                    safe = trapSlots.isFriend(p)
+                    if safe == nil then continue end
+                end
                 -- fire on the step ON, not again while they keep standing there
-                if on and not slot.inside[name] then
+                if on and not slot.inside[name] and not safe and not slot.spent then
                     local now = tick()
-                    if not slot.cooldowns[name] or now - slot.cooldowns[name] >= TRAP_COOLDOWN then
+                    if not slot.cooldowns[name] or now - slot.cooldowns[name] >= (slot.cooldown or TRAP_COOLDOWN) then
                         slot.cooldowns[name] = now
                         local cmd = slot.cmd:gsub("^%s*(.-)%s*$", "%1")
                         table.insert(trapQueue, { name = name, cmd = cmd, mode = slot.mode })
                         showPopup("🪤  Slot " .. si .. " (" .. slot.mode .. ") hit by " .. name .. "!")
                         runTrapQueue()
+                        if slot.oneShot then slot.spent = true end
+                        if trapSlots.onHit then trapSlots.onHit(si, slot, name, cmd) end
                     end
                 end
                 slot.inside[name] = on or nil
@@ -1466,7 +1473,7 @@ make("Frame", { Position = UDim2.new(0, 12, 1, -1), Size = UDim2.new(1, -24, 0, 
     BorderSizePixel = 0, Parent = topBar })
 
 local versionChip = make("TextLabel", { Position = UDim2.fromOffset(200, 15), Size = UDim2.fromOffset(40, 18),
-    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v3.3", TextColor3 = Theme.Text,
+    BackgroundColor3 = Theme.Royal, BackgroundTransparency = 0.35, Text = "v3.4", TextColor3 = Theme.Text,
     TextSize = 11, Font = Enum.Font.GothamBold, Parent = topBar }, { corner(9) })
 CollectionService:AddTag(versionChip, "TCOHubVersion")
 
@@ -3583,6 +3590,7 @@ mkBtn("🔄  Rotate a build (Weld Forge)", function()
 end)
 mkDiv(); mkSec("MoTool — move blocks")
 mkInfoRow("Equip it, tap a brick, drag the arrows or use the buttons, then Confirm.")
+Hub.giveMove = giveTool
 mkBtn("✋  Give Move Tool", function() giveTool("move"); showPopup("Motool is in your backpack") end)
 mkDiv(); mkSec("MoTool settings")
 mkToggle("🔒  Only my blocks", true, function(v) opt.onlyMine = v; clearSelection() end)
@@ -4070,6 +4078,7 @@ end))
 setPage(Hub.tools)
 mkDiv(); mkSec("Copy Tool — duplicate a build")
 mkInfoRow("Equip it, tap your build, press Copy, place the preview, then Paste.")
+Hub.giveCopy = giveTool
 mkBtn("📋  Give Copy Tool", function() giveTool(); showPopup("CopyTool is in your backpack") end)
 mkBtn("🗑️  Remove Copy Tool", function() removeTool(); clearSelected() end)
 
@@ -9866,6 +9875,9 @@ local function index()
     add("🛡 Guardian Command Center", "Anti Grief", "risk warning rewind restore trust rules xray solo test pardon profile",
         function() Hub.guard_api.open("Live") end)
     add("⚠️ Trap pads", "Pads", "trap slot button block enlighten admin command", goTo("Pads"))
+    add("🪤 Pad Lab", "Pads", "move follow orbit look style cooldown one shot release log save", function() Hub.padlab.open("Slot") end)
+    add("⚒ Editor Hammer", "Tools", "edit select combo wings disco golem sky slam morph behaviour spleef piano",
+        function() Hub.hammer.give(); Hub.hammer.open("Combos") end)
     add("🏗 Build save and load", "Build", "auto build order fast mode progress preview offset", goTo("Build"))
     add("✋ Move tool and Copy tool", "Tools", "motool move copy duplicate", goTo("Tools"))
     add("🎮 Games", "Games", "play snake obby maze race quiz tic tac toe connect minigame parkour", function() Hub.games_api.open("Games") end)
@@ -10091,6 +10103,13 @@ end)
 
 -- ══ Updates ═══════════════════════════════════════════════════
 local LOG = {
+    { "3.4", "Pads and Editor Hammer", {
+        "New Editor Hammer: select, restyle, copy, mirror, stamp and save your blocks",
+        "30 combos: wings, disco ball, solar system, DNA, dragon tail, sky clock and more",
+        "5 specials: Thor Slam, Companion Golem, Sky Writer, Living Build, Morph Show",
+        "Touch behaviours: spleef, disco step, piano, password door, guess the word",
+        "Pad Lab: moving pads, pad looks, cooldown, one shot, auto release, log, save and load",
+        "Tool Shed on the Tools tab, and every tool now has its own look and swing effects" } },
     { "3.3", "Anti Grief 3.0", {
         "Profiles and rules you can change: Chill, Balanced, Strict, Lockdown",
         "Risk Brain: a 0-100 score from speed, builds hit, placing and complaints",
@@ -17984,6 +18003,1763 @@ W.tab(Hub.tools, function()
     mkInfoRow("Needs the Paint tool and the Dagger of Shattered Dimensions.")
     mkBtn("🔄  Open Snap Rotate", open)
 end, -1)
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  TOOL STYLES + TOOL SHED — every hub tool gets a look, and all
+--  of them can be picked up from the Tools tab
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local V3 = Vector3.new
+local rgb = Color3.fromRGB
+local Tween = game:GetService("TweenService")
+local on, current = true, {}          -- current[tool] = { model, welds, conns }
+
+local STYLES = {
+    ["Editor Hammer"] = { kind = "hammer", main = rgb(38, 30, 52), glow = rgb(70, 170, 255), trim = rgb(255, 196, 64) },
+    ["Unanchor Tool"] = { kind = "magnet", main = rgb(70, 30, 110), glow = rgb(190, 110, 255), trim = rgb(235, 235, 255) },
+    ["Chaos Wand"] = { kind = "wand", main = rgb(45, 20, 45), glow = rgb(255, 60, 200), trim = rgb(255, 214, 90) },
+    ["Mage Staff"] = { kind = "staff", main = rgb(60, 42, 28), glow = rgb(60, 240, 230), trim = rgb(240, 200, 90) },
+    ["Motool"] = { kind = "arrows", main = rgb(50, 35, 20), glow = rgb(255, 150, 40), trim = rgb(255, 230, 190) },
+    ["CopyTool"] = { kind = "frames", main = rgb(40, 36, 18), glow = rgb(255, 214, 60), trim = rgb(255, 250, 220) },
+}
+
+-- parts are described as { size, offset from the grip, color key, material, shape }
+local function blueprint(kind)
+    local A = CFrame.Angles
+    local list = {}
+    local function add(size, offset, color, material, shape, spin)
+        table.insert(list, { size = size, offset = offset, color = color, material = material, shape = shape, spin = spin })
+    end
+    if kind == "hammer" then
+        add(V3(0.28, 0.28, 3), CFrame.new(0, 0, -0.9), "main", "Wood")
+        add(V3(0.36, 0.36, 0.9), CFrame.new(0, 0, 0.1), "trim", "Metal")
+        add(V3(0.5, 0.5, 0.3), CFrame.new(0, 0, 0.75), "glow", "Neon", "Ball")
+        add(V3(1, 1.9, 1), CFrame.new(0, 0, -2.6), "main", "DiamondPlate")
+        add(V3(1.14, 0.26, 1.14), CFrame.new(0, 0.62, -2.6), "trim", "Metal")
+        add(V3(1.14, 0.26, 1.14), CFrame.new(0, -0.62, -2.6), "trim", "Metal")
+        add(V3(0.6, 0.35, 0.6), CFrame.new(0, 1.1, -2.6), "glow", "Neon")
+        add(V3(0.6, 0.35, 0.6), CFrame.new(0, -1.1, -2.6), "glow", "Neon")
+        add(V3(1.08, 0.7, 0.3), CFrame.new(0, 0, -2.6), "glow", "Neon")
+        add(V3(0.34, 0.9, 0.34), CFrame.new(0, 0, -3.3) * A(math.rad(90), 0, 0), "glow", "Neon")
+        for i = 1, 3 do add(V3(0.3, 0.3, 0.3), CFrame.new(), "glow", "Neon", "Block", { i = i, n = 3, r = 1.35, z = -2.6, s = 2.4 }) end
+    elseif kind == "wand" or kind == "staff" then
+        local long = kind == "staff" and 4.4 or 2.2
+        local tip = -(long - 0.6)
+        add(V3(0.2, 0.2, long), CFrame.new(0, 0, -(long / 2 - 0.6)), "main", "Wood")
+        add(V3(0.32, 0.32, 0.3), CFrame.new(0, 0, 0.5), "trim", "Metal")
+        add(V3(0.36, 0.36, 0.25), CFrame.new(0, 0, tip + 0.35), "trim", "Metal")
+        add(V3(0.62, 0.62, 0.62), CFrame.new(0, 0, tip - 0.2), "glow", "Neon", "Ball")
+        local n = kind == "staff" and 4 or 2
+        for i = 1, n do add(V3(0.2, 0.2, 0.2), CFrame.new(), "trim", "Neon", "Block", { i = i, n = n, r = 0.75, z = tip - 0.2, s = 3 }) end
+    elseif kind == "magnet" then
+        add(V3(0.26, 0.26, 1.5), CFrame.new(0, 0, -0.3), "main", "Metal")
+        add(V3(1.3, 0.35, 0.35), CFrame.new(0, 0, -1.2), "main", "Metal")
+        for _, x in ipairs({ -0.5, 0.5 }) do
+            add(V3(0.3, 0.3, 0.9), CFrame.new(x, 0, -1.75), "trim", "Metal")
+            add(V3(0.34, 0.34, 0.35), CFrame.new(x, 0, -2.35), "glow", "Neon")
+        end
+        for i = 1, 3 do add(V3(0.18, 0.18, 0.18), CFrame.new(), "glow", "Neon", "Ball", { i = i, n = 3, r = 0.9, z = -2.4, s = 4 }) end
+    elseif kind == "arrows" then
+        add(V3(0.26, 0.26, 1.2), CFrame.new(0, 0, -0.2), "main", "Metal")
+        for _, dir in ipairs({ CFrame.new(0, 0, -1.6), CFrame.new(0, 0.7, -0.9) * A(math.rad(90), 0, 0),
+            CFrame.new(0.7, 0, -0.9) * A(0, math.rad(90), 0) }) do
+            add(V3(0.16, 0.16, 0.9), dir, "glow", "Neon")
+            add(V3(0.34, 0.34, 0.2), dir * CFrame.new(0, 0, -0.55), "trim", "Neon")
+        end
+    else
+        add(V3(0.24, 0.24, 1.2), CFrame.new(0, 0, -0.2), "main", "Metal")
+        add(V3(0.9, 0.9, 0.12), CFrame.new(-0.18, 0.12, -1.1), "glow", "Neon")
+        add(V3(0.9, 0.9, 0.12), CFrame.new(0.2, -0.14, -1.45), "trim", "Neon")
+        add(V3(0.6, 0.6, 0.16), CFrame.new(-0.18, 0.12, -1.12), "main", "Metal")
+    end
+    return list
+end
+
+local function undress(tool)
+    local look = current[tool]
+    if not look then return end
+    current[tool] = nil
+    for _, c in ipairs(look.conns) do c:Disconnect() end
+    look.model:Destroy()
+end
+local function dress(tool)
+    local style = STYLES[tool.Name]
+    if not (on and style) or current[tool] then return end
+    local char = LP.Character
+    local hand = char and (char:FindFirstChild("RightHand") or char:FindFirstChild("Right Arm"))
+    if not hand then return end
+    local grip = CFrame.new(0, hand.Name == "Right Arm" and -1 or -0.15, 0)
+    local model = Instance.new("Model")
+    model.Name = "TCOToolLook"
+    model.Parent = WS.CurrentCamera or WS
+    local look = { model = model, welds = {}, conns = {}, swing = 0 }
+    current[tool] = look
+    local head
+    for _, piece in ipairs(blueprint(style.kind)) do
+        local p = Instance.new("Part")
+        p.Size = piece.size
+        p.Color = style[piece.color]
+        p.Material = Enum.Material[piece.material]
+        if piece.shape == "Ball" then p.Shape = Enum.PartType.Ball end
+        p.CanCollide, p.CanTouch, p.CanQuery, p.Massless, p.Anchored = false, false, false, true, false
+        p.CastShadow = false
+        p.CFrame = hand.CFrame
+        p.Parent = model
+        local weld = Instance.new("Weld")
+        weld.Part0, weld.Part1 = hand, p
+        weld.C0 = grip * piece.offset
+        weld.Parent = p
+        table.insert(look.welds, { weld = weld, piece = piece })
+        if piece.color == "glow" and (not head or piece.size.Magnitude > head.Size.Magnitude) then head = p end
+    end
+    if head then
+        local light = Instance.new("PointLight")
+        light.Color, light.Range, light.Brightness, light.Parent = style.glow, 12, 2, head
+        local sparks = Instance.new("ParticleEmitter")
+        sparks.Color = ColorSequence.new(style.glow)
+        sparks.LightEmission, sparks.Rate = 1, 9
+        sparks.Lifetime = NumberRange and NumberRange.new(0.3, 0.7) or sparks.Lifetime
+        sparks.Size = NumberSequence.new(0.22, 0)
+        sparks.Speed = NumberRange and NumberRange.new(0.6, 2) or sparks.Speed
+        sparks.SpreadAngle = Vector2.new(180, 180)
+        sparks.Parent = head
+        look.sparks = sparks
+    end
+    local clock = 0
+    table.insert(look.conns, RunSvc.Heartbeat:Connect(function(dt)
+        clock = clock + (dt or 1 / 60)
+        look.swing = math.max(0, look.swing - (dt or 1 / 60) * 3.2)
+        local arc = math.sin((1 - look.swing) * math.pi) * (look.swing > 0 and 1 or 0)
+        local base = grip * CFrame.Angles(-arc * 1.5, 0, 0)
+        for _, w in ipairs(look.welds) do
+            local spin = w.piece.spin
+            if spin then
+                local a = clock * spin.s + spin.i / spin.n * math.pi * 2
+                w.weld.C0 = base * CFrame.new(math.cos(a) * spin.r, math.sin(a) * spin.r, spin.z) * CFrame.Angles(a, a, 0)
+            else
+                w.weld.C0 = base * w.piece.offset
+            end
+        end
+    end))
+    table.insert(look.conns, tool.Activated:Connect(function()
+        look.swing = 1
+        if look.sparks then look.sparks:Emit(18) end
+    end))
+    table.insert(look.conns, tool.Destroying:Connect(function() undress(tool) end))
+end
+
+local charConns = {}
+local function watchCharacter(char)
+    for _, c in ipairs(charConns) do c:Disconnect() end
+    table.clear(charConns)
+    for tool in pairs(table.clone(current)) do undress(tool) end
+    if not char then return end
+    table.insert(charConns, char.ChildAdded:Connect(function(c) if c:IsA("Tool") then task.defer(dress, c) end end))
+    table.insert(charConns, char.ChildRemoved:Connect(function(c) if current[c] then undress(c) end end))
+    for _, c in ipairs(char:GetChildren()) do if c:IsA("Tool") then dress(c) end end
+end
+watchCharacter(LP.Character)
+LP.CharacterAdded:Connect(function(char) task.wait(0.5); watchCharacter(char) end)
+SG.Destroying:Connect(function()
+    for tool in pairs(table.clone(current)) do undress(tool) end
+    for _, c in ipairs(charConns) do c:Disconnect() end
+end)
+local function setEffects(v)
+    on = v
+    if v then watchCharacter(LP.Character)
+    else for tool in pairs(table.clone(current)) do undress(tool) end end
+end
+
+-- ── Tool Shed on the Tools tab ────────────────────────────────
+local function giveUnanchor() if Hub.engine then Hub.engine.giveTool() end end
+local SHED = {
+    { "⚒  Editor Hammer", "Editor Hammer", function() Hub.hammer.give() end },
+    { "🧲  Unanchor Tool", "Unanchor Tool", giveUnanchor },
+    { "✋  MoTool", "Motool", function() Hub.giveMove("move"); showPopup("Motool is in your backpack") end },
+    { "📋  Copy Tool", "CopyTool", function() Hub.giveCopy(); showPopup("CopyTool is in your backpack") end },
+    { "🪄  Chaos Wand", "Chaos Wand", function() Hub.lab.wand() end },
+    { "🧙  Mage Staff", "Mage Staff", function() Hub.spells.give() end },
+}
+local function has(name)
+    local bp = LP:FindFirstChild("Backpack")
+    return (LP.Character and LP.Character:FindFirstChild(name)) or (bp and bp:FindFirstChild(name))
+end
+local function giveAll()
+    local n = 0
+    for _, item in ipairs(SHED) do
+        if not has(item[2]) then
+            local ok, err = pcall(item[3])
+            if ok then n = n + 1 else warn("[TCO Tools] " .. item[2] .. ": " .. tostring(err)) end
+        end
+    end
+    showPopup("🧰  " .. n .. " tool(s) added to your backpack")
+end
+local function putAllAway()
+    local bp, char = LP:FindFirstChild("Backpack"), LP.Character
+    if not (bp and char) then return end
+    for _, c in ipairs(char:GetChildren()) do
+        if c:IsA("Tool") and STYLES[c.Name] then c.Parent = bp end
+    end
+end
+
+local previous = currentBody
+if Hub.tools then
+    setPage(Hub.tools)
+    mkDiv(); mkSec("Tool Shed — every hub tool")
+    for _, item in ipairs(SHED) do mkBtn(item[1], function() item[3]() end) end
+    mkBtn("🎁  Give me all of them", giveAll)
+    mkBtn("🎒  Put them all away", putAllAway)
+    mkToggle("✨  Tool looks and effects", true, setEffects)
+    mkInfoRow("Looks and swing effects are drawn on your screen only.")
+end
+setPage(previous)
+Hub.toolfx = { styles = STYLES, dress = dress, undress = undress, set = setEffects, giveAll = giveAll,
+    active = function() local n = 0; for _ in pairs(current) do n = n + 1 end return n end }
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  EDITOR HAMMER — select, restyle, 30 combos, 5 specials and
+--  touch behaviours. Everything changes YOUR blocks only.
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local V3 = Vector3.new
+local rgb = Color3.fromRGB
+local TAU = math.pi * 2
+local World, E, Kit = Hub.world, Hub.engine, Hub.kit
+local make = Kit.make
+local CollectionService = game:GetService("CollectionService")
+local mouse = LP:GetMouse()
+
+local sel, marks, history = {}, {}, {}
+local stamp, look, corner, destination = nil, nil, nil, nil
+local MODES = { "Select", "Box", "Same color", "Copy look", "Paste look", "Stamp", "Slam", "Attach", "Set destination" }
+local mode = 1
+local show = nil                       -- the combo or special that is running
+local tool, win = nil, nil
+local quick = nil
+local render = function() end
+
+local function folder() return World.mine() end
+local function isMine(p)
+    return p ~= nil and p.Parent ~= nil and p:IsA("BasePart") and p.Parent == folder()
+end
+local function mineList()
+    local out, f = {}, folder()
+    for _, b in ipairs(f and f:GetChildren() or {}) do
+        if b:IsA("BasePart") and not b:GetAttribute("TCOPC") then table.insert(out, b) end
+    end
+    return out
+end
+local function root() return LP.Character and LP.Character:FindFirstChild("HumanoidRootPart") end
+local function matName(block) return materials[block.Material] or "smooth" end
+local safeNeon = setmetatable({}, { __mode = "k" })
+local function paint(block, color, mat)
+    mat = mat or matName(block)
+    if mat == "neon" and block.Material ~= Enum.Material.Neon then safeNeon[block] = true end
+    World.paint(block, color, mat)
+end
+local function movable(block) return block.Material ~= Enum.Material.Neon or safeNeon[block] == true end
+local function setFlag(block, prop, flag, value)
+    if block[prop] == value then return end
+    World.call("Paint", block, Enum.NormalId.Top, block.Position, "material", block.Color, flag, "")
+end
+local function stow()
+    task.delay(0.6, function()
+        local t0 = os.clock()
+        while World.busy() and os.clock() - t0 < 30 do task.wait(0.2) end
+        local bp, p = LP:FindFirstChild("Backpack"), LP.Character and LP.Character:FindFirstChild("Paint")
+        if bp and p and not show then p.Parent = bp end
+    end)
+end
+
+-- ── Selection ─────────────────────────────────────────────────
+local function prune()
+    for i = #sel, 1, -1 do
+        if not sel[i].Parent then
+            if marks[sel[i]] then marks[sel[i]]:Destroy(); marks[sel[i]] = nil end
+            table.remove(sel, i)
+        end
+    end
+end
+local function mark(block)
+    if marks[block] then return end
+    local box = Instance.new("SelectionBox")
+    box.Adornee = block
+    box.Color3 = rgb(80, 180, 255)
+    box.LineThickness = 0.08
+    box.SurfaceColor3 = rgb(60, 140, 255)
+    box.SurfaceTransparency = 0.75
+    box.Parent = WS.CurrentCamera or WS
+    marks[block] = box
+end
+local function add(block)
+    if isMine(block) and not table.find(sel, block) then
+        table.insert(sel, block); mark(block)
+    end
+end
+local function drop(block)
+    local at = table.find(sel, block)
+    if at then table.remove(sel, at) end
+    if marks[block] then marks[block]:Destroy(); marks[block] = nil end
+end
+local function clear()
+    for _, box in pairs(marks) do box:Destroy() end
+    table.clear(marks); table.clear(sel)
+    corner = nil
+    render()
+end
+local function selectAll()
+    for _, b in ipairs(mineList()) do add(b) end
+    showPopup("⚒  " .. #sel .. " block(s) selected"); render()
+end
+local function selectNear(count, moving)
+    local hrp = root()
+    if not hrp then return end
+    local list = mineList()
+    if moving then
+        for i = #list, 1, -1 do if not movable(list[i]) then table.remove(list, i) end end
+    end
+    table.sort(list, function(a, b) return (a.Position - hrp.Position).Magnitude < (b.Position - hrp.Position).Magnitude end)
+    for i = 1, math.min(count, #list) do add(list[i]) end
+    render()
+end
+local function invert()
+    local was = {}
+    for _, b in ipairs(sel) do was[b] = true end
+    clear()
+    for _, b in ipairs(mineList()) do if not was[b] then add(b) end end
+    render()
+end
+local function sameColor(a, b) return math.abs(a.R - b.R) < 0.008 and math.abs(a.G - b.G) < 0.008 and math.abs(a.B - b.B) < 0.008 end
+local function selectColor(block)
+    for _, b in ipairs(mineList()) do if sameColor(b.Color, block.Color) then add(b) end end
+    render()
+end
+local function boxTap(block)
+    if not corner then
+        corner = block
+        showPopup("⚒  First corner set, tap the opposite corner")
+        return
+    end
+    local a, b = corner.Position, block.Position
+    local lo = V3(math.min(a.X, b.X), math.min(a.Y, b.Y), math.min(a.Z, b.Z)) - V3(0.1, 0.1, 0.1)
+    local hi = V3(math.max(a.X, b.X), math.max(a.Y, b.Y), math.max(a.Z, b.Z)) + V3(0.1, 0.1, 0.1)
+    for _, m in ipairs(mineList()) do
+        local p = m.Position
+        if p.X >= lo.X and p.X <= hi.X and p.Y >= lo.Y and p.Y <= hi.Y and p.Z >= lo.Z and p.Z <= hi.Z then add(m) end
+    end
+    corner = nil
+    showPopup("⚒  " .. #sel .. " block(s) selected")
+end
+local function need()
+    prune()
+    if #sel == 0 then showPopup("⚒  Select some of your blocks first"); return false end
+    return true
+end
+
+-- ── Looks, with undo ──────────────────────────────────────────
+local function remember(list, label)
+    local saved = {}
+    for _, b in ipairs(list) do
+        table.insert(saved, { part = b, color = b.Color, material = b.Material, anchored = b.Anchored, collide = b.CanCollide })
+    end
+    table.insert(history, { label = label, list = saved })
+    if #history > 25 then table.remove(history, 1) end
+end
+local function restoreLook(saved)
+    for _, s in ipairs(saved) do
+        if s.part.Parent then
+            paint(s.part, s.color, materials[s.material] or "smooth")
+            setFlag(s.part, "Anchored", "anchor", s.anchored)
+            setFlag(s.part, "CanCollide", "collide", s.collide)
+        end
+    end
+    stow()
+end
+local function undo()
+    local last = table.remove(history)
+    if not last then showPopup("Nothing to undo"); return false end
+    restoreLook(last.list)
+    showPopup("↩  Undid " .. last.label)
+    return true
+end
+local function recolor(label, pick, mat)
+    if not need() then return false end
+    remember(sel, label)
+    for i, b in ipairs(sel) do paint(b, pick(b, i, #sel), mat) end
+    stow()
+    showPopup("🎨  " .. label .. " on " .. #sel .. " block(s)")
+    return true
+end
+local function setColor(color) return recolor("color", function() return color end) end
+local MATERIALS = { "neon", "smooth", "glass", "wood", "bricks", "marble", "metal", "ice", "grass", "sand", "planks", "stone" }
+local materialAt = 1
+local function setMaterial()
+    local m = MATERIALS[materialAt]
+    materialAt = materialAt % #MATERIALS + 1
+    return recolor(m, function(b) return b.Color end, m)
+end
+local function monochrome()
+    return recolor("monochrome", function(b)
+        local c = b.Color
+        local v = c.R * 0.3 + c.G * 0.59 + c.B * 0.11
+        return Color3.new(v, v, v)
+    end)
+end
+local function brighten() return recolor("brighten", function(b)
+    local c = b.Color
+    return Color3.new(math.min(1, c.R + 0.15), math.min(1, c.G + 0.15), math.min(1, c.B + 0.15)) end)
+end
+local function darken() return recolor("darken", function(b)
+    local c = b.Color
+    return Color3.new(c.R * 0.75, c.G * 0.75, c.B * 0.75) end)
+end
+local function extent()
+    local lo, hi
+    for _, b in ipairs(sel) do
+        local a, z = b.Position - b.Size / 2, b.Position + b.Size / 2
+        lo = lo and V3(math.min(lo.X, a.X), math.min(lo.Y, a.Y), math.min(lo.Z, a.Z)) or a
+        hi = hi and V3(math.max(hi.X, z.X), math.max(hi.Y, z.Y), math.max(hi.Z, z.Z)) or z
+    end
+    return lo, hi
+end
+local PAIRS = { { rgb(0, 120, 255), rgb(170, 0, 255) }, { rgb(255, 60, 60), rgb(255, 220, 0) },
+    { rgb(0, 255, 140), rgb(0, 120, 255) }, { rgb(255, 90, 180), rgb(255, 255, 255) } }
+local pairAt = 1
+local function gradient()
+    if not need() then return false end
+    local lo, hi = extent()
+    local d = hi - lo
+    local axis = (d.X >= d.Y and d.X >= d.Z) and "X" or (d.Y >= d.Z and "Y" or "Z")
+    local from, to = PAIRS[pairAt][1], PAIRS[pairAt][2]
+    pairAt = pairAt % #PAIRS + 1
+    return recolor("gradient", function(b)
+        local f = math.clamp((b.Position[axis] - lo[axis]) / math.max(d[axis], 1), 0, 1)
+        return Color3.new(from.R + (to.R - from.R) * f, from.G + (to.G - from.G) * f, from.B + (to.B - from.B) * f)
+    end)
+end
+local function checker()
+    return recolor("checkerboard", function(b)
+        local p = b.Position
+        local odd = (math.floor(p.X / 4) + math.floor(p.Y / 4) + math.floor(p.Z / 4)) % 2 == 0
+        return odd and rgb(20, 20, 28) or rgb(245, 245, 250)
+    end)
+end
+local function replaceColor()
+    if not need() then return false end
+    local from, to = sel[1].Color, rgb(0, 162, 255)
+    if look then to = look.color end
+    local list = {}
+    for _, b in ipairs(mineList()) do if sameColor(b.Color, from) then table.insert(list, b) end end
+    remember(list, "replace color")
+    for _, b in ipairs(list) do paint(b, to) end
+    stow()
+    showPopup("🎨  Recolored " .. #list .. " block(s) of that color")
+    return true
+end
+local function copyLook(block)
+    look = { color = block.Color, mat = matName(block) }
+    showPopup("🧴  Look copied")
+end
+local function pasteLook(block)
+    if not look then showPopup("Copy a look first"); return false end
+    local list = block and { block } or sel
+    if #list == 0 then showPopup("⚒  Select blocks or tap one"); return false end
+    remember(list, "paste look")
+    for _, b in ipairs(list) do paint(b, look.color, look.mat) end
+    stow()
+    return true
+end
+local function repair()
+    local list = #sel > 0 and sel or mineList()
+    local n = 0
+    for _, b in ipairs(list) do
+        if not (b.Anchored and b.CanCollide) and not (E and E.isHeld(b)) then
+            n = n + 1
+            setFlag(b, "Anchored", "anchor", true)
+            setFlag(b, "CanCollide", "collide", true)
+        end
+    end
+    stow()
+    showPopup("🔧  Fixed " .. n .. " loose block(s)")
+    return n
+end
+local confirmAt = -10
+local function deleteSelection()
+    if not need() then return false end
+    if os.clock() - confirmAt > 4 then
+        confirmAt = os.clock()
+        showPopup("🗑  Tap Delete again to remove " .. #sel .. " of your blocks")
+        return false
+    end
+    confirmAt = -10
+    local list = table.clone(sel)
+    clear()
+    for _, b in ipairs(list) do World.delete(b) end
+    showPopup("🗑  Deleting " .. #list .. " block(s)")
+    return true
+end
+
+-- ── Copies: duplicate, mirror, stamp, save ────────────────────
+local function item(b, position)
+    local s = b.Size
+    local plain = math.abs(s.X - 4) < 0.05 and math.abs(s.Y - 4) < 0.05 and math.abs(s.Z - 4) < 0.05
+    return { pos = plain and position or (position - s / 2 + V3(0.5, 0.5, 0.5)), color = b.Color, mat = matName(b),
+        size = not plain and s or nil }
+end
+local function facingAxis()
+    local hrp = root()
+    local look3 = hrp and hrp.CFrame.LookVector or V3(0, 0, -1)
+    if math.abs(look3.X) > math.abs(look3.Z) then return "X", look3.X > 0 and 1 or -1 end
+    return "Z", look3.Z > 0 and 1 or -1
+end
+local function copyOut(mirrored)
+    if not need() then return false end
+    local lo, hi = extent()
+    local axis, sign = facingAxis()
+    local unit = axis == "X" and V3(sign, 0, 0) or V3(0, 0, sign)
+    local width = math.ceil((hi[axis] - lo[axis]) / 4) * 4
+    local list = {}
+    for _, b in ipairs(sel) do
+        local p = b.Position
+        if mirrored then
+            local plane = sign > 0 and hi[axis] + 2 or lo[axis] - 2
+            local flipped = 2 * plane - p[axis]
+            p = axis == "X" and V3(flipped, p.Y, p.Z) or V3(p.X, p.Y, flipped)
+        else
+            p = p + unit * (width + 4)
+        end
+        table.insert(list, item(b, p))
+    end
+    return World.construct(mirrored and "Mirror" or "Duplicate", list)
+end
+local function takeStamp()
+    if not need() then return false end
+    local lo, hi = extent()
+    local anchor = V3((lo.X + hi.X) / 2, lo.Y, (lo.Z + hi.Z) / 2)
+    stamp = { items = {}, width = hi.X - lo.X }
+    for _, b in ipairs(sel) do
+        table.insert(stamp.items, { size = b.Size, color = b.Color, material = b.Material, rel = b.Position - anchor })
+    end
+    mode = 6
+    showPopup("📌  Stamp taken: tap where the copy should stand")
+    render()
+    return true
+end
+local function placeStamp(point)
+    if not stamp then showPopup("Take a stamp first"); return false end
+    local base = V3(math.floor(point.X / 4) * 4 + 2, point.Y, math.floor(point.Z / 4) * 4 + 2)
+    local first = stamp.items[1]
+    local shift = V3(World.snap(base.X + first.rel.X) - (base.X + first.rel.X), 0, World.snap(base.Z + first.rel.Z) - (base.Z + first.rel.Z))
+    local list = {}
+    for _, e in ipairs(stamp.items) do
+        table.insert(list, item({ Size = e.size, Color = e.color, Material = e.material }, base + shift + e.rel))
+    end
+    return World.construct("Stamp", list)
+end
+local function saveForBuild()
+    if not need() then return false end
+    local data = {}
+    for _, b in ipairs(sel) do
+        local d = saveblock(b)
+        if d then table.insert(data, d) end
+    end
+    local name = "hammer_" .. os.date("%H%M%S")
+    local ok = pcall(function()
+        ensureBuildFolder()
+        writefile("TCOBuilds/" .. name .. ".json", HTTP:JSONEncode(data))
+    end)
+    showPopup(ok and ("💾  Saved " .. #data .. " blocks as " .. name .. " (Build tab)") or "⚠️  Your executor cannot write files")
+    return ok and name or nil
+end
+
+-- ══ The 30 combos ═════════════════════════════════════════════
+local function hsv(h) return Color3.fromHSV(h % 1, 1, 1) end
+local function alternate(list, speed)
+    return function(i, _, t) return list[(i + math.floor(t * (speed or 2))) % #list + 1] end
+end
+local function rainbow(speed) return function(i, n, t) return hsv(i / n + t * speed) end end
+local function band(h0, h1, speed)
+    return function(i, n, t) return hsv(h0 + (h1 - h0) * (0.5 + 0.5 * math.sin(t * speed + i / n * TAU))) end
+end
+local function fib(i, n, r)
+    local y = 1 - (i - 0.5) / n * 2
+    local ring = math.sqrt(math.max(0, 1 - y * y))
+    local a = i * 2.39996
+    return V3(math.cos(a) * ring * r, y * r, math.sin(a) * ring * r)
+end
+local function circle(a, r, y) return V3(math.cos(a) * r, y or 0, math.sin(a) * r) end
+local function wing(i, n, t, jag)
+    local side = i % 2 == 0 and 1 or -1
+    local k = math.floor((i - 1) / 2)
+    local per = math.max(3, math.ceil(n / 4))
+    local col, rowAt = k % per, math.floor(k / per)
+    local x = side * (3 + col * 2.6)
+    local y = 2 + math.sin((col + 1) / (per + 1) * math.pi) * 6 - rowAt * 3.2 + (jag and (col % 2) * 2 or 0)
+    local flap = math.sin(t * 2.6) * col * 0.55
+    return V3(x, y, 3 + flap)
+end
+local function star(p, r)
+    local seg = p * 10
+    local a = math.floor(seg)
+    local f = seg - a
+    local function corner10(k)
+        local ang = k / 10 * TAU + math.pi / 2
+        local rr = k % 2 == 0 and r or r * 0.45
+        return V3(math.cos(ang) * rr, math.sin(ang) * rr, 0)
+    end
+    return corner10(a):Lerp(corner10(a + 1), f)
+end
+local function heart(p, size)
+    local a = p * TAU
+    local x = 16 * math.sin(a) ^ 3
+    local y = 13 * math.cos(a) - 5 * math.cos(2 * a) - 2 * math.cos(3 * a) - math.cos(4 * a)
+    return V3(x * size, y * size, 0)
+end
+
+local COMBOS = {
+    { "🪩 Disco Ball", function(i, n, t) return V3(0, 13, 0) + CFrame.Angles(0, t, 0) * fib(i, n, 6) end,
+        function(i, _, t) return hsv(math.floor(t * 2 + i * 7) * 0.13) end },
+    { "👼 Angel Wings", function(i, n, t) return wing(i, n, t) end, alternate({ rgb(255, 255, 255), rgb(255, 236, 160) }, 1) },
+    { "😈 Demon Wings", function(i, n, t) return wing(i, n, t, true) end, alternate({ rgb(150, 0, 0), rgb(25, 25, 25) }, 1) },
+    { "👑 Halo Crown", function(i, n, t) return circle(i / n * TAU + t, 4.5, 6 + (i % 2) * 1.6) end, alternate({ rgb(255, 200, 40), rgb(255, 240, 150) }) },
+    { "☀ Solar System", function(i, n, t)
+        if i == 1 then return V3(0, 13, 0) end
+        local ring = i % 3 + 1
+        return V3(0, 13, 0) + circle(i * 2.4 + t * 2 / ring, ring * 5)
+    end, function(i) return i == 1 and rgb(255, 180, 0) or hsv(0.55 + (i % 3) * 0.17) end },
+    { "🧬 DNA Helix", function(i, _, t)
+        local level = math.floor((i - 1) / 2)
+        return circle(level * 0.6 + t * 1.5 + (i % 2) * math.pi, 5, level * 1.5 - 2)
+    end, alternate({ rgb(0, 190, 255), rgb(255, 80, 190) }, 0) },
+    { "🌪 Rainbow Tornado", function(i, n, t)
+        local y = i / n * 20 - 3
+        return circle(t * 3 + i * 0.7, 3 + math.max(0, y) * 0.45, y)
+    end, rainbow(0.2) },
+    { "🐉 Dragon Tail", function(i, _, t, c)
+        local at = c.trail[math.min(i * 4, #c.trail)] or c.me.Position
+        return nil, at + V3(math.sin(t * 4 - i * 0.6) * 1.5, 2 + math.cos(t * 4 - i * 0.6), 0)
+    end, function(i, _, t) return hsv(0.02 + 0.1 * math.abs(math.sin(t * 2 + i))) end },
+    { "🪼 Jellyfish", function(i, n, t)
+        local cap = math.max(4, math.floor(n * 0.45))
+        local bob = math.sin(t * 2) * 1.2
+        if i <= cap then
+            local d = fib(i, cap * 2, 6)
+            return V3(d.X, math.abs(d.Y) * 0.7 + 12 + bob, d.Z)
+        end
+        local k = i - cap - 1
+        local arm, down = k % 4, math.floor(k / 4) + 1
+        return circle(arm / 4 * TAU, 3, 12 - down * 2.4 + bob) + V3(math.sin(t * 3 - down) * down * 0.35, 0, 0)
+    end, band(0.55, 0.82, 2) },
+    { "🎡 Ferris Wheel", function(i, n, t)
+        local a = i / n * TAU + t * 0.6
+        return V3(math.cos(a) * 11, math.sin(a) * 11 + 13, -12)
+    end, alternate({ rgb(255, 70, 70), rgb(255, 210, 50), rgb(60, 190, 255) }, 0) },
+    { "🎠 Carousel", function(i, n, t) return circle(i / n * TAU + t, 9, 3 + math.sin(t * 3 + i * 1.7) * 2) end,
+        alternate({ rgb(255, 130, 190), rgb(255, 255, 255), rgb(130, 200, 255) }, 0) },
+    { "🌀 Portal Ring", function(i, n, t)
+        local inner = i % 2 == 0
+        local a = i / n * TAU + (inner and -t * 2 or t)
+        local r = inner and 5 or 8
+        return V3(math.cos(a) * r, math.sin(a) * r + 7, -13)
+    end, band(0.65, 0.9, 4) },
+    { "🚓 Police Escort", function(i, n, t) return circle(i / n * TAU + (i % 2 == 0 and t * 2 or -t * 2), 6 + (i % 2) * 3, 1 + (i % 2) * 3) end,
+        alternate({ rgb(255, 30, 30), rgb(30, 80, 255) }, 2) },
+    { "🎆 Firework", function(i, n, t)
+        local u = (t % 4) / 4
+        if u < 0.35 then return V3(math.sin(i) * 0.8, u / 0.35 * 20 - i % 5, -14) end
+        local f = (u - 0.35) / 0.65
+        return V3(0, 20, -14) + fib(i, n, 3 + f * 13) - V3(0, f * f * 12, 0)
+    end, function(i, _, t) return hsv(math.floor(t / 4) * 0.27 + (i % 5) * 0.04) end },
+    { "⛲ Fountain", function(i, n, t)
+        local f = (t * 0.55 + i / n) % 1
+        return circle(i * 2.4, f * 9, 4 * f * (1 - f) * 15)
+    end, band(0.5, 0.62, 3) },
+    { "🫧 Lava Lamp", function(i, _, t)
+        return V3(math.sin(i * 7.1 + t * 0.5) * 5, 9 + math.sin(i * 3.3 + t * 0.35) * 7, math.cos(i * 5.7 + t * 0.4) * 5)
+    end, band(0.0, 0.12, 0.8) },
+    { "🌌 Aurora", function(i, n, t)
+        local x = (i - n / 2) * 1.8
+        return V3(x, 11 + math.sin(x * 0.35 + t * 1.5) * 3, 11 + math.cos(x * 0.25 + t) * 3)
+    end, band(0.3, 0.78, 1.2) },
+    { "🐾 Pet Squad", function(i, _, t)
+        local k = math.ceil(i / 2)
+        return V3((i % 2 == 0 and 1 or -1) * (2 + k * 0.9), -0.5 + math.abs(math.sin(t * 4 + i)) * 1.5, 4 + k * 3.4)
+    end, rainbow(0.03) },
+    { "🛡 Shield Wall", function(i, n, t)
+        local per = math.max(4, math.ceil(n / 3))
+        local k, row = (i - 1) % per, math.floor((i - 1) / per)
+        local a = ((k + 0.5) / per - 0.5) * math.pi * 1.1 + math.sin(t) * 0.35
+        return V3(math.sin(a) * 11, row * 4, -math.cos(a) * 11)
+    end, alternate({ rgb(120, 200, 255), rgb(190, 225, 255) }, 1) },
+    { "🕰 Pendulum Wave", function(i, n, t)
+        local swing = math.sin(t * (1.6 + i * 0.07)) * 7
+        return V3((i - n / 2 - 0.5) * 2, 12 - math.cos(swing / 7) * 5, -10 + swing)
+    end, rainbow(0) },
+    { "💗 Heartbeat", function(i, n, t)
+        local beat = 1 + 0.22 * math.max(0, math.sin(t * 5)) ^ 3
+        return V3(0, 11, 7) + heart(i / n, 0.5 * beat)
+    end, alternate({ rgb(255, 30, 80), rgb(255, 110, 160) }, 1) },
+    { "⭐ Star", function(i, n, t) return V3(0, 13, 7) + CFrame.Angles(0, 0, t * 0.5) * star((i - 1) / n, 10) end,
+        alternate({ rgb(255, 225, 40), rgb(255, 250, 190) }, 2) },
+    { "⚛ Atom", function(i, n, t)
+        if i <= 3 then return V3(0, 9, 0) + fib(i, 3, 1.4) end
+        local ring = i % 3
+        local a = t * 2 + (i - 3) / (n - 3) * TAU * 3
+        return V3(0, 9, 0) + CFrame.Angles(0, ring * math.pi / 3, ring * math.pi / 3) * circle(a, 8)
+    end, function(i) return i <= 3 and rgb(255, 90, 40) or rgb(0, 230, 255) end },
+    { "🏛 Royal Arch", function(i, n, t)
+        local a = (i - 1) / math.max(n - 1, 1) * math.pi
+        return V3(math.cos(a) * 11, math.sin(a) * 13 + math.sin(t * 2 + i) * 0.4 - 1, -6)
+    end, alternate({ rgb(255, 195, 40), rgb(120, 40, 200) }, 1) },
+    { "❄ Snowfall", function(i, _, t)
+        return V3((i * 7.3) % 22 - 11, 17 - (t * 2.5 + i * 1.9) % 19, (i * 11.7) % 22 - 11)
+    end, alternate({ rgb(255, 255, 255), rgb(190, 230, 255) }, 0) },
+    { "🟩 Matrix Rain", function(i, _, t)
+        local col = (i - 1) % 8
+        return V3((col - 3.5) * 3, 20 - (t * 8 + math.floor((i - 1) / 8) * 5 + col * 2.7) % 23, -12)
+    end, band(0.3, 0.38, 6) },
+    { "🌠 Galaxy", function(i, n, t)
+        local r = 2 + i / n * 14
+        return circle(r * 0.6 + t * 2 / (1 + r * 0.12) + (i % 2) * math.pi, r, 9 + math.sin(r + t) * 0.6)
+    end, band(0.6, 0.85, 1) },
+    { "🏀 Bouncers", function(i, n, t) return circle(i / n * TAU, 8, math.abs(math.sin(t * 3 + i)) * 7 - 1) end, rainbow(0.05) },
+    { "♾ Infinity Loop", function(i, n, t)
+        local p = t * 1.2 + i / n * TAU
+        local d = 1 + math.sin(p) ^ 2
+        return V3(13 * math.cos(p) / d, 8, 13 * math.sin(p) * math.cos(p) / d)
+    end, band(0.5, 0.95, 1.5) },
+    { "🕛 Sky Clock", function(i, n, t)
+        local centre = V3(0, 12, -14)
+        if i <= 12 then
+            local a = i / 12 * TAU
+            return centre + V3(math.sin(a) * 9, math.cos(a) * 9, 0)
+        end
+        local k = i - 12
+        local minute = k % 2 == 0
+        local a = t * TAU / (minute and 12 or 144)
+        local reach = math.ceil(k / 2) / math.max(1, math.ceil((n - 12) / 2)) * (minute and 7 or 4.5)
+        return centre + V3(math.sin(a) * reach, math.cos(a) * reach, 0)
+    end, function(i) return i <= 12 and rgb(255, 255, 255) or (i % 2 == 0 and rgb(0, 200, 255) or rgb(255, 70, 70)) end },
+}
+
+-- ── Running a show: hold the blocks, drive them, paint them ───
+local function stopShow(quiet)
+    local s = show
+    if not s then return false end
+    show = nil
+    local ours = E.driverTag() == s.tag or not s.live
+    if ours then E.setDriver(nil) end
+    local function after()
+        if s.paint then restoreLook(s.saved) else stow() end
+    end
+    if ours and (E.count() > 0 or E.busy()) and E.release(true, nil, after) then
+        if not quiet then showPopup("🏠  " .. s.name .. " ended, blocks going home") end
+    else
+        after()
+    end
+    render()
+    return true
+end
+-- spec: name, at(i, n, t, ctx) -> offset [, world position], color, duration, minimum
+local function runShow(spec)
+    prune()
+    if show then showPopup("⚒  Press Put back first"); return false end
+    if E.count() > 0 or E.busy() then showPopup("⚒  The unanchor engine is busy, put its blocks back first"); return false end
+    if #sel == 0 then
+        selectNear(spec.want or 30, true)
+        if #sel == 0 then showPopup("⚒  You have no blocks to use"); return false end
+        showPopup("⚒  Using your " .. #sel .. " nearest blocks")
+    end
+    if spec.minimum and #sel < spec.minimum then
+        showPopup("⚒  " .. spec.name .. " needs " .. spec.minimum .. " blocks or more"); return false
+    end
+    local list, neon = {}, 0
+    for _, b in ipairs(sel) do
+        if movable(b) then table.insert(list, b) else neon = neon + 1 end
+    end
+    if neon > 0 then showPopup("⚒  " .. neon .. " neon block(s) stay put, they may be toxic") end
+    if #list == 0 then showPopup("⚒  Only neon is selected. Pick other blocks."); return false end
+    if spec.minimum and #list < spec.minimum then
+        showPopup("⚒  " .. spec.name .. " needs " .. spec.minimum .. " blocks that are not neon"); return false
+    end
+    local s = { tag = "Hammer: " .. spec.name, name = spec.name, paint = spec.color ~= nil, saved = {}, trail = {}, started = os.clock() }
+    for _, b in ipairs(list) do
+        table.insert(s.saved, { part = b, color = b.Color, material = b.Material, anchored = b.Anchored, collide = b.CanCollide })
+    end
+    show = s
+    local function begin(count)
+        if show ~= s then return end
+        if count == 0 then show = nil; showPopup("⚠️  Could not loosen any block"); render(); return end
+        s.started = os.clock()
+        E.setDriver(function(i, n, h, me)
+            if show ~= s then return nil end
+            local t = os.clock() - s.started
+            s.me = me
+            if i == 1 and (not s.trail[1] or (s.trail[1] - me.Position).Magnitude > 0.8) then
+                table.insert(s.trail, 1, me.Position)
+                s.trail[1300] = nil
+            end
+            local offset, world = spec.at(i, n, t, s, h)
+            if world then return CFrame.new(world) end
+            return CFrame.new(me.Position) * me.Rotation * CFrame.new(offset)
+        end, s.tag)
+        s.live = true
+        if spec.color then
+            task.spawn(function()
+                local at = 0
+                while show == s and SG.Parent do
+                    local held = E.held()
+                    for _ = 1, math.min(4, #held) do
+                        at = at % #held + 1
+                        local h = held[at]
+                        if h and h.part.Parent then
+                            paint(h.part, spec.color(at, #held, os.clock() - s.started), spec.mat or "neon")
+                        end
+                    end
+                    task.wait(0.25)
+                end
+            end)
+        end
+        if spec.duration then
+            task.delay(spec.duration, function() if show == s then stopShow(true) end end)
+        end
+        render()
+    end
+    if not E.grab(list, true, begin) then show = nil; return false end
+    showPopup("⚒  " .. spec.name .. " starting")
+    render()
+    return true
+end
+local function combo(at)
+    local c = COMBOS[at]
+    if not c then return false end
+    return runShow({ name = c[1], at = c[2], color = c[3] })
+end
+
+-- ══ The 5 specials ════════════════════════════════════════════
+-- 1. Thor Slam: a shockwave through your build
+local function burst(point)
+    local p = Instance.new("Part")
+    p.Anchored, p.CanCollide, p.CanQuery, p.CanTouch = true, false, false, false
+    p.Transparency, p.Size, p.Position = 1, V3(1, 1, 1), point
+    p.Parent = WS.CurrentCamera or WS
+    local e = Instance.new("ParticleEmitter")
+    e.Color = ColorSequence.new(rgb(120, 200, 255))
+    e.LightEmission, e.Rate = 1, 0
+    e.Size = NumberSequence.new(1.4, 0)
+    e.SpreadAngle = Vector2.new(180, 180)
+    e.Speed = NumberRange and NumberRange.new(20, 45) or e.Speed
+    e.Parent = p
+    e:Emit(90)
+    task.delay(2, function() p:Destroy() end)
+end
+local function shake()
+    local hum = LP.Character and LP.Character:FindFirstChildOfClass("Humanoid")
+    if not hum then return end
+    task.spawn(function()
+        for i = 1, 14 do
+            hum.CameraOffset = V3(math.sin(i * 7) * (1 - i / 14), math.cos(i * 9) * (1 - i / 14), 0)
+            task.wait(0.03)
+        end
+        hum.CameraOffset = V3(0, 0, 0)
+    end)
+end
+local function slam(point)
+    local hrp = root()
+    if not hrp then return false end
+    point = point or (hrp.Position + hrp.CFrame.LookVector * 10)
+    burst(point); shake()
+    local near = {}
+    for _, b in ipairs(mineList()) do
+        local d = (b.Position - point).Magnitude
+        if d < 45 and (b.Position - hrp.Position).Magnitude < 55 then table.insert(near, { part = b, d = d }) end
+    end
+    if #near == 0 then showPopup("⚡  Slam! (none of your blocks in range)"); return true end
+    table.sort(near, function(a, b) return a.d < b.d end)
+    while #near > 60 do table.remove(near) end
+    for _, e in ipairs(near) do
+        local b = e.part
+        local color, material = b.Color, b.Material
+        task.delay(e.d / 40, function()
+            if not b.Parent then return end
+            paint(b, rgb(150, 220, 255), "neon")
+            task.delay(0.8, function()
+                if b.Parent then paint(b, color, materials[material] or "smooth") end
+            end)
+        end)
+    end
+    stow()
+    showPopup("⚡  SLAM!")
+    return true
+end
+local function slamJump()
+    prune()
+    local hrp = root()
+    if not hrp then return false end
+    if #sel == 0 then selectNear(30, true) end
+    local origin = hrp.Position
+    burst(origin); shake()
+    return runShow({ name = "Thor Jump", duration = 4, at = function(_, _, t, _, h)
+        local d = (h.home.Position - origin).Magnitude
+        local u = t * 1.3 - d / 40
+        local lift = (u > 0 and u < 1) and math.sin(u * math.pi) * 9 or 0
+        return nil, h.home.Position + V3(0, lift, 0)
+    end })
+end
+-- 2. Companion Golem: your blocks become a giant that walks with you
+local BODY = { V3(0, 17, 0), V3(-2, 13, 0), V3(2, 13, 0), V3(-2, 9, 0), V3(2, 9, 0), V3(-6, 13, 0), V3(6, 13, 0),
+    V3(-2, 5, 0), V3(2, 5, 0), V3(-6, 9, 0), V3(6, 9, 0), V3(-2, 1, 0), V3(2, 1, 0), V3(-6, 5, 0), V3(6, 5, 0), V3(0, 21, 0) }
+local function golem()
+    return runShow({ name = "Companion Golem", minimum = 8, want = 16, color = function(i)
+        if i == 1 then return rgb(255, 210, 80) end
+        if i > #BODY then return rgb(120, 255, 200) end
+        return (i == 4 or i == 5) and rgb(70, 70, 90) or rgb(130, 130, 150)
+    end, mat = "stone", at = function(i, n, t, s)
+        local me = s.me
+        local goal = me.Position - me.LookVector * 11
+        if i == 1 or not s.at then
+            local from = s.at or goal
+            local gap = goal - from
+            local flat = V3(gap.X, 0, gap.Z)
+            local speed = math.min(flat.Magnitude, 0.45)
+            s.walking = flat.Magnitude > 1
+            s.at = flat.Magnitude > 0.05 and (from + flat.Unit * speed) or from
+            s.at = V3(s.at.X, me.Position.Y - 2, s.at.Z)
+        end
+        local face = CFrame.lookAt(s.at, V3(me.Position.X, s.at.Y, me.Position.Z))
+        if i > #BODY then return nil, s.at + V3(0, 14, 0) + circle(t * 2 + i, 8, math.sin(t * 3 + i) * 2) end
+        local part = BODY[i]
+        local swing = s.walking and math.sin(t * 7) or math.sin(t * 1.5) * 0.2
+        local offset = part
+        local side = part.X < 0 and -1 or 1
+        if math.abs(part.X) == 6 then
+            offset = offset + V3(0, 0, swing * side * (13 - part.Y) * 0.35)
+            if side == 1 and not s.walking and t % 9 < 2.5 then offset = V3(part.X + math.sin(t * 8), 13 + (13 - part.Y), part.Z) end
+        elseif part.Y < 8 then
+            offset = offset + V3(0, 0, -swing * side * (8 - part.Y) * 0.35)
+        end
+        return nil, (face * CFrame.new(offset)).Position
+    end })
+end
+-- 3. Sky Writer: your blocks spell a message in the sky
+local FONT = { A = "25755", B = "65656", C = "34443", D = "65556", E = "74647", F = "74644", G = "34553", H = "55755",
+    I = "72227", J = "11152", K = "55655", L = "44447", M = "57755", N = "65555", O = "25552", P = "65644", Q = "25573",
+    R = "65655", S = "34216", T = "72222", U = "55557", V = "55552", W = "55775", X = "55255", Y = "55222", Z = "71247",
+    ["0"] = "75557", ["1"] = "26227", ["2"] = "71747", ["3"] = "71317", ["4"] = "55711", ["5"] = "74717", ["6"] = "74757",
+    ["7"] = "71111", ["8"] = "75757", ["9"] = "75717", ["!"] = "22202", ["?"] = "61202", ["<"] = "05770", [" "] = "00000" }
+local function columnsFor(text)
+    local columns = {}
+    for ch in string.gmatch(string.upper(text), ".") do
+        local g = FONT[ch]
+        if g then
+            for col = 0, 2 do
+                local rows = {}
+                for row = 1, 5 do
+                    if bit32.band(tonumber(string.sub(g, row, row)), bit32.rshift(4, col)) ~= 0 then table.insert(rows, row) end
+                end
+                table.insert(columns, rows)
+            end
+            table.insert(columns, {})
+        end
+    end
+    return columns
+end
+local skyText = "TCO"
+local function skyWrite(text)
+    text = string.sub(text or skyText, 1, 24)
+    skyText = text
+    local columns = columnsFor(text)
+    local pixels = 0
+    for _, c in ipairs(columns) do pixels = pixels + #c end
+    if pixels == 0 then showPopup("⚠️  Type letters or numbers"); return false end
+    local scroll = false
+    for _ = 1, 3 do table.insert(columns, {}) end
+    return runShow({ name = "Sky Writer", minimum = 8, want = math.min(pixels, 60), color = rainbow(0.05), at = function(i, n, t, s)
+        if i == 1 or not s.points then
+            scroll = pixels > n
+            local window = scroll and math.clamp(math.floor(n / 3.5), 4, #columns) or #columns
+            local first = scroll and math.floor(t * 3) % #columns or 0
+            local points = {}
+            for x = 0, window - 1 do
+                for _, row in ipairs(columns[(first + x) % #columns + 1]) do
+                    table.insert(points, V3((x - window / 2) * 3, 8 + (5 - row) * 3, -20))
+                end
+            end
+            s.points = points
+        end
+        return s.points[i] or V3((i % 10 - 5) * 3, 26 + math.sin(t + i), -20)
+    end })
+end
+-- 4. Living Build: your build breathes and ripples
+local function living()
+    return runShow({ name = "Living Build", minimum = 4, at = function(i, _, t, s, h)
+        if i == 1 or not s.mid then
+            local sum, held = V3(0, 0, 0), E.held()
+            for _, e in ipairs(held) do sum = sum + e.home.Position end
+            s.mid = sum / math.max(#held, 1)
+        end
+        local home = h.home.Position
+        local breathe = (home - s.mid) * (0.07 * (1 + math.sin(t * 1.8)))
+        local ripple = math.sin(t * 3 - (home.X + home.Z) * 0.25) * 1.4
+        return nil, home + breathe + V3(0, ripple + 1.5, 0)
+    end })
+end
+-- 5. Morph Show: one shape melting into the next
+local SHAPES = {
+    { "Sphere", function(i, n) return V3(0, 13, -4) + fib(i, n, 9) end },
+    { "Cube", function(i, n)
+        local side = math.max(2, math.ceil(n ^ (1 / 3)))
+        local k = i - 1
+        return V3((k % side - (side - 1) / 2) * 4.5, 5 + math.floor(k / (side * side)) * 4.5, -6 + (math.floor(k / side) % side - (side - 1) / 2) * 4.5)
+    end },
+    { "Heart", function(i, n) return V3(0, 14, -10) + heart(i / n, 0.6) end },
+    { "Star", function(i, n) return V3(0, 14, -10) + star((i - 1) / n, 12) end },
+    { "Spiral", function(i, n) return circle(i * 0.55, 3 + i / n * 9, 2 + i / n * 18) end },
+    { "Pyramid", function(i, n)
+        local level, left, width = 0, i - 1, math.max(2, math.ceil((n * 3) ^ (1 / 3)))
+        while left >= width * width and width > 1 do left, level, width = left - width * width, level + 1, width - 1 end
+        return V3((left % width - (width - 1) / 2) * 4.5, 3 + level * 4.5, -8 + (math.floor(left / width) - (width - 1) / 2) * 4.5)
+    end },
+}
+local function morph()
+    return runShow({ name = "Morph Show", minimum = 8, color = function(i, n, t)
+        return hsv(math.floor(t / 5) * 0.17 + i / n * 0.12)
+    end, at = function(i, n, t)
+        local shape = SHAPES[math.floor(t / 5) % #SHAPES + 1]
+        return CFrame.Angles(0, math.sin(t * 0.4) * 0.5, 0) * shape[2](i, n)
+    end })
+end
+
+-- ══ Touch behaviours (stepped on) and chat behaviours ═════════
+local attached = {}
+local BEHAVIOURS = { "Disco", "Color step", "Piano", "Spleef", "Vanish (delete)", "Counter sign", "Greeter", "Door password",
+    "Guess the word", "Teleport me", "Give R6", "Give carpet", "Give fly", "Unfly" }
+local GIFTS = { ["Give R6"] = "r6", ["Give carpet"] = "carpet", ["Give fly"] = "fly", ["Unfly"] = "unfly" }
+local behaviourAt, touchOn = 1, true
+local password, guessWord = "open sesame", "banana"
+local giftAt, greetAt = {}, {}
+
+local function attach(block, kind)
+    if not isMine(block) then showPopup("⚒  Behaviours only go on your blocks"); return false end
+    if kind == "Teleport me" and not destination then showPopup("⚒  Use mode 'Set destination' first"); return false end
+    attached[block] = { kind = kind, count = 0, inside = {}, hue = 0, ready = 0, dest = destination, word = kind == "Door password" and password or guessWord }
+    render()
+    return true
+end
+local function attachSelection()
+    if not need() then return false end
+    local n = 0
+    for _, b in ipairs(sel) do if attach(b, BEHAVIOURS[behaviourAt]) then n = n + 1 end end
+    showPopup("⚒  " .. BEHAVIOURS[behaviourAt] .. " on " .. n .. " block(s)")
+    return n > 0
+end
+local function detachAll()
+    table.clear(attached)
+    showPopup("⚒  Behaviours removed")
+    render()
+end
+local function sendCommand(text)
+    local admin = LP.Team and LP.Team.Name == "Chosen"
+    if not admin then
+        local ark = getArkenstone()
+        if not ark then showPopup("⚠️  Gifts need admin or The Arkenstone"); return false end
+        if LP.Character and ark.Parent ~= LP.Character then ark.Parent = LP.Character; task.wait(0.35) end
+    end
+    rawChat(text)
+    return true
+end
+local function briefly(block, data, seconds, apply)
+    if os.clock() < data.ready then return end
+    data.ready = os.clock() + seconds + 1
+    local color, material, collide = block.Color, block.Material, block.CanCollide
+    apply()
+    task.delay(seconds, function()
+        if not block.Parent then return end
+        World.paint(block, color, materials[material] or "smooth")
+        setFlag(block, "CanCollide", "collide", collide)
+        stow()
+    end)
+end
+local function fire(block, data, player)
+    local kind = data.kind
+    if kind == "Disco" then
+        data.hue = data.hue + 0.13
+        paint(block, hsv(data.hue), "neon")
+    elseif kind == "Color step" then
+        paint(block, hsv(#player.Name * 0.137), "neon")
+    elseif kind == "Piano" then
+        data.hue = (data.hue + 1) % 7
+        World.paint(block, hsv(data.hue / 7), "smooth")
+    elseif kind == "Spleef" then
+        briefly(block, data, 5, function()
+            World.paint(block, rgb(255, 0, 0), "smooth")
+            setFlag(block, "CanCollide", "collide", false)
+        end)
+    elseif kind == "Vanish (delete)" then
+        attached[block] = nil
+        World.delete(block)
+    elseif kind == "Counter sign" then
+        data.count = data.count + 1
+        World.call("Sign", block, Enum.NormalId.Front, block.Position + block.Size / 2, tostring(data.count), rgb(255, 255, 255))
+    elseif kind == "Greeter" then
+        if player ~= LP and (not greetAt[player.Name] or os.clock() - greetAt[player.Name] > 30) then
+            greetAt[player.Name] = os.clock()
+            rawChat("👋 Hi " .. player.DisplayName .. "!")
+        end
+    elseif kind == "Teleport me" then
+        local hrp = root()
+        if player == LP and hrp and data.dest and data.dest.Parent and os.clock() >= data.ready then
+            data.ready = os.clock() + 3
+            hrp.CFrame = CFrame.new(data.dest.Position + V3(0, data.dest.Size.Y / 2 + 4, 0))
+        end
+    elseif GIFTS[kind] then
+        local key = player.Name .. kind
+        if not giftAt[key] or os.clock() - giftAt[key] > 60 then
+            giftAt[key] = os.clock()
+            task.spawn(sendCommand, ";" .. GIFTS[kind] .. " " .. player.Name)
+        end
+    end
+end
+local function scanTouch()
+    for block, data in pairs(table.clone(attached)) do
+        if not block.Parent then attached[block] = nil
+        elseif data.kind ~= "Door password" and data.kind ~= "Guess the word" then
+            for _, p in ipairs(Players:GetPlayers()) do
+                local char = p.Character
+                local hrp = char and char:FindFirstChild("HumanoidRootPart")
+                if hrp then
+                    local on = steppedOn(block, char, hrp)
+                    if on and not data.inside[p.Name] then fire(block, data, p) end
+                    data.inside[p.Name] = on or nil
+                end
+            end
+        end
+    end
+end
+local function onChat(_, message)
+    if not touchOn or type(message) ~= "string" then return end
+    local lower = string.lower(message)
+    for block, data in pairs(attached) do
+        if block.Parent and (data.kind == "Door password" or data.kind == "Guess the word")
+            and data.word ~= "" and string.find(lower, string.lower(data.word), 1, true) then
+            briefly(block, data, 6, function()
+                World.paint(block, data.kind == "Door password" and rgb(80, 255, 140) or rgb(255, 215, 0), "glass")
+                if data.kind == "Door password" then setFlag(block, "CanCollide", "collide", false) end
+            end)
+        end
+    end
+end
+World.onChat(onChat)
+task.spawn(function()
+    while SG.Parent do
+        task.wait(0.15)
+        if show and not E.busy() then
+            if show.live and (E.count() == 0 or E.driverTag() ~= show.tag) then stopShow(true)
+            elseif not show.live and os.clock() - show.started > 3 then stopShow(true) end
+        end
+        if touchOn and next(attached) then
+            local ok, err = pcall(scanTouch)
+            if not ok then warn("[TCO Hammer] " .. tostring(err)) end
+        end
+    end
+end)
+
+-- ── The tool ──────────────────────────────────────────────────
+local function tapped(target, position)
+    if E and E.overHub and E.overHub() then return false end
+    local m = MODES[mode]
+    if m == "Slam" then return slam(position or (target and target.Position)) end
+    if m == "Stamp" then
+        if not target then return false end
+        return placeStamp(position or target.Position + V3(0, target.Size.Y / 2, 0))
+    end
+    if not target then return false end
+    if not isMine(target) then
+        if m == "Copy look" and target:IsA("BasePart") and target.Parent then copyLook(target); return true end
+        showPopup("⚒  The hammer only works on your own blocks")
+        return false
+    end
+    if m == "Select" then
+        if table.find(sel, target) then drop(target) else add(target) end
+    elseif m == "Box" then boxTap(target)
+    elseif m == "Same color" then selectColor(target)
+    elseif m == "Copy look" then copyLook(target)
+    elseif m == "Paste look" then pasteLook(target)
+    elseif m == "Attach" then attach(target, BEHAVIOURS[behaviourAt])
+    elseif m == "Set destination" then
+        destination = target
+        showPopup("⚒  Destination set. Now attach 'Teleport me' to another block.")
+    end
+    render()
+    return true
+end
+local function setMode(name)
+    local at = table.find(MODES, name)
+    if at then mode, corner = at, nil; render() end
+end
+quick = make("Frame", SG, { Name = "HammerBar", AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.new(0.5, 0, 1, -92),
+    Size = UDim2.fromOffset(318, 38), BackgroundColor3 = PAL.bg, BackgroundTransparency = 0.1, Visible = false, BorderSizePixel = 0 })
+addCorner(quick, 11); addStroke(quick, PAL.accent, 1.5)
+local modeButton = Kit.button(quick, "", function() mode = mode % #MODES + 1; corner = nil; render() end, PAL.pill,
+    UDim2.fromOffset(126, 30), UDim2.fromOffset(4, 4))
+Kit.button(quick, "⚒ Menu", function() win.open() end, PAL.pillSel, UDim2.fromOffset(64, 30), UDim2.fromOffset(134, 4))
+Kit.button(quick, "⚡ Slam", function() slam() end, PAL.on, UDim2.fromOffset(58, 30), UDim2.fromOffset(202, 4))
+Kit.button(quick, "✖", clear, PAL.off, UDim2.fromOffset(50, 30), UDim2.fromOffset(264, 4))
+local function give()
+    local bp = LP:FindFirstChild("Backpack")
+    if not bp then return false end
+    if (bp:FindFirstChild("Editor Hammer")) or (LP.Character and LP.Character:FindFirstChild("Editor Hammer")) then
+        showPopup("You already have the Editor Hammer"); return false
+    end
+    tool = Instance.new("Tool")
+    tool.Name = "Editor Hammer"
+    tool.RequiresHandle = false
+    tool.CanBeDropped = false
+    CollectionService:AddTag(tool, "TCOHubTool")
+    tool.Equipped:Connect(function() quick.Visible = true; render() end)
+    tool.Unequipped:Connect(function() quick.Visible = false; corner = nil end)
+    tool.Activated:Connect(function()
+        local target = mouse.Target
+        local point = mouse.Hit and mouse.Hit.Position
+        tapped(target, point)
+    end)
+    tool.Parent = bp
+    showPopup("⚒  Editor Hammer is in your backpack")
+    return true
+end
+local function toPads()
+    if not need() then return false end
+    return Hub.padlab and Hub.padlab.adopt(sel) or false
+end
+
+-- ══ Window ════════════════════════════════════════════════════
+win = Kit.window({ name = "HammerLab", title = "⚒  EDITOR HAMMER", w = 440, h = 400,
+    pages = { "Select", "Looks", "Combos", "Special", "Touch" },
+    foot = { { "⚒ Give hammer", function() give() end, PAL.pillSel }, { "🏠 Put back", function() stopShow() end, PAL.on },
+        { "↩ Undo", undo } } })
+
+local S = win.pages.Select
+S.cycle("Tap does: ", MODES, function() return mode end, function(i) mode, corner = i, nil end)
+local count = S.note("", 30)
+S.buttons({ { "All my blocks", selectAll, PAL.on }, { "Nearest 40", function() selectNear(40) end }, { "Invert", invert }, { "Clear", clear, PAL.off } })
+S.section("Copy")
+S.buttons({ { "⧉ Duplicate", function() copyOut(false) end }, { "🪞 Mirror copy", function() copyOut(true) end }, { "📌 Take stamp", takeStamp } })
+S.buttons({ { "💾 Save for Build tab", saveForBuild }, { "🪤 Make these trap pads", toPads } })
+S.section("Care")
+S.buttons({ { "🔧 Fix loose blocks", repair, PAL.on }, { "🗑 Delete selection", deleteSelection, PAL.off } })
+
+local L = win.pages.Looks
+L.section("Color")
+local swatchColors = { rgb(255, 40, 40), rgb(255, 140, 0), rgb(255, 225, 0), rgb(40, 220, 80), rgb(0, 170, 255),
+    rgb(30, 60, 255), rgb(170, 50, 255), rgb(255, 70, 180), rgb(255, 255, 255), rgb(20, 20, 25) }
+L.swatches(swatchColors, setColor)
+L.section("Style")
+L.buttons({ { "🧱 Next material", setMaterial }, { "🌈 Gradient", gradient }, { "♟ Checkers", checker } })
+L.buttons({ { "⚫ Monochrome", monochrome }, { "🔆 Brighten", brighten }, { "🌑 Darken", darken } })
+L.buttons({ { "🧴 Paste look", function() pasteLook() end }, { "🎨 Replace this color", replaceColor }, { "↩ Undo", undo } })
+L.note("Replace: recolors every block that matches the first selected one, using the copied look (or blue).", 28)
+
+local C = win.pages.Combos
+C.note("Your selected blocks come loose (no-collide), play the combo, then go home with Put back.", 28)
+local addCombo = C.grid(132, 30)
+for i, c in ipairs(COMBOS) do addCombo(c[1], function() combo(i) end) end
+
+local P = win.pages.Special
+P.buttons({ { "⚡ THOR SLAM (color shockwave)", function() slam() end, PAL.on } }, 34)
+P.buttons({ { "🌋 Slam jump (blocks leap)", slamJump } }, 30)
+P.buttons({ { "🗿 COMPANION GOLEM (8+ blocks)", golem, PAL.pillSel } }, 34)
+P.input("Sky Writer text", skyText, function(t) skyText = t end)
+P.buttons({ { "✍ SKY WRITER", function() skyWrite(skyText) end, PAL.on } }, 34)
+P.buttons({ { "🫀 LIVING BUILD", living, PAL.pillSel } }, 34)
+P.buttons({ { "🔮 MORPH SHOW (8+ blocks)", morph, PAL.on } }, 34)
+
+local T = win.pages.Touch
+T.cycle("Behaviour: ", BEHAVIOURS, function() return behaviourAt end, function(i) behaviourAt = i end)
+T.buttons({ { "Attach to selection", attachSelection, PAL.on }, { "Attach by tapping", function() setMode("Attach") end }, { "Remove all", detachAll, PAL.off } })
+T.toggle("Behaviours active", function() return touchOn end, function(v) touchOn = v end)
+T.input("Door password", password, function(t) password = t end)
+T.input("Guess word", guessWord, function(t) guessWord = t end)
+local list = T.note("", 70)
+
+win.onRefresh(function()
+    prune()
+    local held = E.count()
+    count.Text = #sel .. " selected · " .. #history .. " undo step(s)" .. (show and (" · running " .. show.name) or "")
+        .. (held > 0 and (" · " .. held .. " loose") or "")
+    local tally, lines = {}, {}
+    for _, d in pairs(attached) do tally[d.kind] = (tally[d.kind] or 0) + 1 end
+    for kind, n in pairs(tally) do table.insert(lines, kind .. " × " .. n) end
+    table.sort(lines)
+    list.Text = #lines > 0 and table.concat(lines, ", ") or "No behaviours attached yet."
+    win.status(show and ("Running " .. show.name) or (#sel .. " block(s) selected"), math.min(1, #sel / 60))
+end)
+render = function()
+    modeButton.Text = "Tap: " .. MODES[mode]
+    if win.frame.Visible then win.refresh() end
+end
+
+SG.Destroying:Connect(function()
+    show = nil
+    for _, box in pairs(marks) do box:Destroy() end
+    if tool then tool:Destroy() end
+end)
+Hub.hammer = { give = give, open = function(page) win.open(page) end, tap = tapped, mode = setMode, select = add, drop = drop,
+    clear = clear, all = selectAll, near = selectNear, selection = function() return sel end, combo = combo, combos = COMBOS,
+    stop = stopShow, running = function() return show and show.name end, slam = slam, slamJump = slamJump, golem = golem,
+    sky = skyWrite, living = living, morph = morph, undo = undo, color = setColor, material = setMaterial, gradient = gradient,
+    checker = checker, mono = monochrome, brighten = brighten, darken = darken, replace = replaceColor, copyLook = copyLook,
+    pasteLook = pasteLook, duplicate = function() return copyOut(false) end, mirror = function() return copyOut(true) end,
+    stamp = takeStamp, place = placeStamp, save = saveForBuild, repair = repair, delete = deleteSelection,
+    behaviours = BEHAVIOURS, attach = attach, attachSelection = attachSelection, detach = detachAll, attached = attached,
+    setBehaviour = function(name) local at = table.find(BEHAVIOURS, name); if at then behaviourAt = at end end, chat = onChat,
+    destination = function(b) destination = b end }
+end)()
+
+-- ══════════════════════════════════════════════════════════════
+--  PAD LAB — more control over trap pads, pad styles, moving pads,
+--  a trigger log and saved setups
+-- ══════════════════════════════════════════════════════════════
+;(function()
+local V3 = Vector3.new
+local rgb = Color3.fromRGB
+local TAU = math.pi * 2
+local World, E, Kit = Hub.world, Hub.engine, Hub.kit
+local PAD_FILE = "TCOPads.json"
+local UNDO_CMD = { freeze = "unfreeze", mute = "unmute", glitch = "unglitch", blind = "unblind", jail = "unjail", fly = "unfly" }
+
+local log, friends = {}, {}
+local motion = nil                       -- { slot, kind, ... } while pads are moving
+local style = {}                         -- [slot] = live style name
+local win
+local render = function() end
+
+local function active() return trapSlots[activeSlotIdx] end
+local function folder() return World.mine() end
+local hubNeon = setmetatable({}, { __mode = "k" })
+local function glow(block, color, mat)
+    if mat == "neon" and block.Material ~= Enum.Material.Neon then hubNeon[block] = true end
+    World.paint(block, color, mat)
+end
+local function own(slot)
+    local out, f = {}, folder()
+    for _, b in ipairs(slot and slot.blocks or {}) do
+        if b.Parent and b.Parent == f then table.insert(out, b) end
+    end
+    return out
+end
+
+-- ── Hooks into the trap scanner ───────────────────────────────
+-- true / false, or nil while Roblox is still answering (the pad then waits)
+trapSlots.isFriend = function(player)
+    local known = friends[player.Name]
+    if known == nil then
+        friends[player.Name] = "asking"
+        task.spawn(function()
+            local ok, yes = pcall(function() return LP:IsFriendsWith(player.UserId) end)
+            friends[player.Name] = ok and yes == true
+        end)
+        known = friends[player.Name]
+    end
+    if known == "asking" then return nil end
+    return known
+end
+local function flash(slot)
+    if slot.flash == false then return end
+    for _, h in pairs(slot.highlights) do
+        h.SurfaceTransparency = 0.15
+        task.delay(0.35, function() h.SurfaceTransparency = 0.68 end)
+    end
+end
+trapSlots.onHit = function(index, slot, name, cmd)
+    slot.hits = (slot.hits or 0) + 1
+    table.insert(log, 1, { t = os.date("%H:%M:%S"), slot = index, name = name, cmd = cmd })
+    log[31] = nil
+    flash(slot)
+    if slot.oneShot then
+        slot.spent = true
+        showPopup("🪤  Slot " .. index .. " used up (one shot). Re-arm it in Pad Lab.")
+    end
+    local release = slot.release or 0
+    local word = string.match(string.lower(cmd), "^%a+")
+    local back = word and UNDO_CMD[word]
+    if release > 0 and back then
+        task.delay(release, function()
+            rawChat(";" .. back .. " " .. name)
+            table.insert(log, 1, { t = os.date("%H:%M:%S"), slot = index, name = name, cmd = back .. " (auto)" })
+            log[31] = nil
+            render()
+        end)
+    end
+    render()
+end
+
+-- ── Building, adopting, saving ────────────────────────────────
+local function showSlot()
+    for j, s in ipairs(trapSlots) do if s.panel then s.panel.Visible = j == activeSlotIdx end end
+    rebuildSlotTabs()
+    updateSlotStatus()
+    render()
+end
+local function arm(slot, block)
+    if not table.find(slot.blocks, block) then
+        table.insert(slot.blocks, block)
+        addSlotHighlight(slot, block)
+    end
+end
+local function adopt(blocks)
+    local slot = active()
+    if not slot then return false end
+    for _, b in ipairs(blocks) do arm(slot, b) end
+    updateSlotStatus()
+    showPopup("🪤  Slot " .. activeSlotIdx .. " now has " .. #slot.blocks .. " block(s)")
+    render()
+    return true
+end
+local function buildPad(width)
+    local slot, hrp = active(), LP.Character and LP.Character:FindFirstChild("HumanoidRootPart")
+    if not (slot and hrp) then return false end
+    width = width or 1
+    local ahead = hrp.Position + hrp.CFrame.LookVector * 14
+    local y = math.floor((hrp.Position.Y - 3) / 4) * 4 + 2
+    local list = {}
+    for x = 0, width - 1 do
+        for z = 0, width - 1 do
+            table.insert(list, { pos = V3(World.snap(ahead.X) + x * 4, y, World.snap(ahead.Z) + z * 4),
+                color = slot.color, mat = "smooth" })
+        end
+    end
+    return World.construct("Trap pad", list, function(blocks)
+        for _, b in pairs(blocks) do arm(slot, b) end
+        updateSlotStatus()
+        showPopup("🪤  Pad built and added to slot " .. (table.find(trapSlots, slot) or "?"))
+        render()
+    end)
+end
+local function save()
+    local out = {}
+    for i, slot in ipairs(trapSlots) do
+        local blocks = {}
+        for _, b in ipairs(slot.blocks) do
+            if b.Parent then table.insert(blocks, { b.Position.X, b.Position.Y, b.Position.Z }) end
+        end
+        out[i] = { cmd = slot.cmd, mode = slot.mode, cooldown = slot.cooldown, oneShot = slot.oneShot,
+            release = slot.release, friendsSafe = slot.friendsSafe, blocks = blocks }
+    end
+    local ok = pcall(function() writefile(PAD_FILE, HTTP:JSONEncode(out)) end)
+    showPopup(ok and ("💾  Saved " .. #out .. " pad slot(s)") or "⚠️  Your executor cannot write files")
+    return ok
+end
+local function loadPads()
+    local ok, saved = pcall(function() return HTTP:JSONDecode(readfile(PAD_FILE)) end)
+    if not ok or type(saved) ~= "table" or #saved == 0 then showPopup("No saved pads yet"); return false end
+    local bricks = WS:FindFirstChild("Bricks")
+    local function find(p)
+        local want = V3(p[1], p[2], p[3])
+        for _, f in ipairs(bricks and bricks:GetChildren() or {}) do
+            for _, b in ipairs(f:GetChildren()) do
+                if b:IsA("BasePart") and (b.Position - want).Magnitude < 0.3 then return b end
+            end
+        end
+    end
+    local found, lost = 0, 0
+    for i = 1, math.min(#saved, 8) do
+        local data = saved[i]
+        if not trapSlots[i] then addTrapSlot() end
+        local slot = trapSlots[i]
+        stopPickModeSlot(slot); clearSlot(slot)
+        slot.cmd = type(data.cmd) == "string" and data.cmd or slot.cmd
+        slot.mode = data.mode == "Admin" and "Admin" or "Enlighten"
+        slot.cooldown, slot.oneShot, slot.release, slot.friendsSafe = data.cooldown, data.oneShot, data.release, data.friendsSafe
+        slot.spent = false
+        if slot.panel then slot.panel:Destroy() end
+        buildSlotPanel(slot, i)
+        for _, p in ipairs(data.blocks or {}) do
+            local b = find(p)
+            if b then arm(slot, b); found = found + 1 else lost = lost + 1 end
+        end
+    end
+    showSlot()
+    showPopup("📂  Pads loaded: " .. found .. " block(s)" .. (lost > 0 and (", " .. lost .. " not found") or ""))
+    return true
+end
+local function rearm()
+    for _, s in ipairs(trapSlots) do s.spent, s.cooldowns, s.inside = false, {}, {} end
+    showPopup("🪤  All slots re-armed")
+    render()
+end
+
+-- ── Looks for the pad (your blocks only) ──────────────────────
+local LOOKS = {
+    ["Lava glow"] = { rgb(255, 90, 0), "neon" }, ["Gold"] = { rgb(255, 200, 40), "metal" }, ["Ice"] = { rgb(170, 225, 255), "ice" },
+    ["Grass"] = { rgb(70, 170, 70), "grass" }, ["Glass"] = { rgb(190, 240, 255), "glass" }, ["Shadow"] = { rgb(18, 18, 24), "smooth" },
+}
+local LOOK_NAMES = { "Lava glow", "Gold", "Ice", "Grass", "Glass", "Shadow" }
+local function paintSlot(color, mat)
+    local list = own(active())
+    if #list == 0 then showPopup("🪤  This slot has none of your blocks"); return false end
+    for _, b in ipairs(list) do glow(b, color, mat) end
+    return true
+end
+local function look(name)
+    local slot = active()
+    if not slot then return false end
+    style[slot] = nil
+    if LOOKS[name] then return paintSlot(LOOKS[name][1], LOOKS[name][2]) end
+    if name == "Hazard" then
+        for i, b in ipairs(own(slot)) do glow(b, i % 2 == 0 and rgb(255, 210, 0) or rgb(20, 20, 20), "smooth") end
+        return true
+    end
+    if name == "Slot color" then return paintSlot(slot.color, "neon") end
+    if name == "Rainbow" or name == "Pulse" or name == "Chase lights" then
+        if #own(slot) == 0 then showPopup("🪤  This slot has none of your blocks"); return false end
+        style[slot] = name
+        return true
+    end
+    return false
+end
+task.spawn(function()
+    local t = 0
+    while SG.Parent do
+        task.wait(0.5)
+        t = t + 1
+        if motion and motion.live and (E.count() == 0 or E.driverTag() ~= motion.tag) then
+            motion = nil
+        end
+        for _, slot in ipairs(trapSlots) do            -- re-arm only once nothing of the slot is loose
+            if slot.moving and not (motion and motion.slot == slot) and not E.busy() then
+                local loose = false
+                for _, b in ipairs(slot.blocks) do if E.isHeld(b) then loose = true end end
+                if not loose then slot.moving = false; updateSlotStatus(); render() end
+            end
+        end
+        for slot, name in pairs(style) do
+            local ok, err = pcall(function()
+                if not table.find(trapSlots, slot) then style[slot] = nil return end
+                for i, b in ipairs(own(slot)) do
+                    if i > 16 then break end
+                    if name == "Rainbow" then glow(b, Color3.fromHSV((t * 0.08 + i * 0.07) % 1, 1, 1), "neon")
+                    elseif name == "Pulse" then
+                        local c = slot.color
+                        local f = t % 2 == 0 and 1 or 0.45
+                        glow(b, Color3.new(c.R * f, c.G * f, c.B * f), "neon")
+                    else glow(b, (i + t) % 3 == 0 and rgb(255, 255, 255) or slot.color, "neon") end
+                end
+            end)
+            if not ok then warn("[TCO Pads] " .. tostring(err)); style[slot] = nil end
+        end
+    end
+end)
+
+-- ── Moving pads ───────────────────────────────────────────────
+local MOVES = { "Follow me", "Orbit me", "Go to my tap", "Follow my block", "Patrol two taps", "Bounce", "Spin", "Float", "Figure 8", "Circle my tap" }
+local function stopMove()
+    local m = motion
+    if not m then return false end
+    motion = nil
+    local ours = E.driverTag() == m.tag or not m.live
+    if ours then E.setDriver(nil) end
+    local function done()
+        if not ours then return end          -- someone else is holding them: stay disarmed
+        m.slot.moving = false
+        updateSlotStatus()
+        render()
+    end
+    if ours and (E.count() > 0 or E.busy()) then
+        if not E.release(true, nil, done) then done() end
+    else done() end
+    showPopup("🏠  Pad going home")
+    return true
+end
+-- never carry a pad onto someone else
+local function keepAway(position)
+    for _, p in ipairs(Players:GetPlayers()) do
+        local hrp = p ~= LP and p.Character and p.Character:FindFirstChild("HumanoidRootPart")
+        if hrp then
+            local d = position - hrp.Position
+            local flat = V3(d.X, 0, d.Z)
+            if math.abs(d.Y) < 8 and flat.Magnitude < 10 then
+                local out = flat.Magnitude > 0.1 and flat.Unit or V3(1, 0, 0)
+                position = V3(hrp.Position.X, position.Y, hrp.Position.Z) + out * 10
+            end
+        end
+    end
+    return position
+end
+local function centreFor(m, me, t)
+    local kind, home = m.kind, m.home
+    if kind == "Follow me" then return me.Position - me.LookVector * 9 - V3(0, 2, 0) end
+    if kind == "Orbit me" then return me.Position + V3(math.cos(t) * 12, -2, math.sin(t) * 12) end
+    if kind == "Go to my tap" then return m.points[1] or home end
+    if kind == "Follow my block" then
+        local b = m.block
+        return (b and b.Parent) and (b.Position + V3(0, b.Size.Y / 2 + 6, 0)) or home
+    end
+    if kind == "Patrol two taps" then
+        local a, b = m.points[1], m.points[2]
+        if not (a and b) then return a or home end
+        local period = math.max(2, (a - b).Magnitude / 6)
+        local f = math.abs((t / period) % 2 - 1)
+        return a:Lerp(b, f)
+    end
+    if kind == "Bounce" then return home + V3(0, math.abs(math.sin(t * 2.5)) * 9, 0) end
+    if kind == "Float" then return home + V3(0, 3 + math.sin(t * 1.5) * 2, 0) end
+    if kind == "Figure 8" then return home + V3(math.sin(t) * 12, 2, math.sin(t * 2) * 6) end
+    if kind == "Circle my tap" then
+        local c = m.points[1] or home
+        return c + V3(math.cos(t) * 8, 0, math.sin(t) * 8)
+    end
+    return home + V3(0, 1, 0)
+end
+local function needsTap(kind) return kind == "Go to my tap" or kind == "Follow my block" or kind == "Patrol two taps" or kind == "Circle my tap" end
+local tapConn
+local function listen(m)
+    if tapConn then tapConn:Disconnect(); tapConn = nil end
+    if not needsTap(m.kind) then return end
+    local mouse = LP:GetMouse()
+    tapConn = mouse.Button1Down:Connect(function()
+        if motion ~= m or (E.overHub and E.overHub()) then return end
+        local target = mouse.Target
+        if not target then return end
+        if isCharacterPart(target) then showPopup("🪤  Pads don't go after players"); return end
+        if m.kind == "Follow my block" then
+            if target.Parent ~= folder() or table.find(m.slot.blocks, target) then
+                showPopup("🪤  Tap one of your other blocks"); return
+            end
+            m.block = target
+        else
+            local point = (mouse.Hit and mouse.Hit.Position or target.Position) + V3(0, 3, 0)
+            table.insert(m.points, point)
+            if m.kind == "Patrol two taps" then
+                while #m.points > 2 do table.remove(m.points, 1) end
+            else
+                while #m.points > 1 do table.remove(m.points, 1) end
+            end
+        end
+    end)
+end
+local function move(kind)
+    local slot = active()
+    if not slot then return false end
+    if motion then
+        if motion.slot ~= slot then showPopup("🪤  Send the moving pad home first"); return false end
+        motion.kind, motion.points, motion.started = kind, {}, os.clock()
+        listen(motion)
+        showPopup("🪤  " .. kind .. (needsTap(kind) and ": now tap" or ""))
+        return true
+    end
+    local blocks = own(slot)
+    if #blocks == 0 then showPopup("🪤  Only your own pad blocks can move"); return false end
+    for i = #blocks, 1, -1 do
+        if blocks[i].Material == Enum.Material.Neon and not hubNeon[blocks[i]] then table.remove(blocks, i) end
+    end
+    if #blocks == 0 then showPopup("🪤  Neon stays put (it may be toxic). Give the pad another look first."); return false end
+    if E.count() > 0 or E.busy() then showPopup("🪤  The unanchor engine is busy, put its blocks back first"); return false end
+    local sum = V3(0, 0, 0)
+    for _, b in ipairs(blocks) do sum = sum + b.Position end
+    local m = { tag = "Pad move", slot = slot, kind = kind, home = sum / #blocks, points = {}, started = os.clock() }
+    motion = m
+    slot.moving = true                   -- a moving pad is never armed
+    local function begin(n)
+        if motion ~= m then return end
+        if n == 0 then motion, slot.moving = nil, false; showPopup("⚠️  Could not loosen the pad"); return end
+        m.started = os.clock()
+        E.setDriver(function(i, count, h, me)
+            if motion ~= m then return nil end
+            local t = os.clock() - m.started
+            if i == 1 or not m.at then m.at = keepAway(centreFor(m, me, t)) end
+            local rel = h.home.Position - m.home
+            if m.kind == "Spin" then rel = CFrame.Angles(0, t * 1.6, 0) * rel end
+            return CFrame.new(m.at + rel) * h.home.Rotation
+        end, m.tag)
+        m.live = true
+    end
+    if not E.grab(blocks, true, begin) then motion, slot.moving = nil, false; return false end
+    listen(m)
+    updateSlotStatus()
+    showPopup("🪤  " .. kind .. " (disarmed while moving)" .. (needsTap(kind) and ": now tap" or ""))
+    render()
+    return true
+end
+
+-- ══ Window and tab ════════════════════════════════════════════
+win = Kit.window({ name = "PadLab", title = "🪤  PAD LAB", w = 420, h = 390, pages = { "Slot", "Looks", "Move", "Log" },
+    foot = { { "🏠 Send pad home", stopMove, PAL.on }, { "↻ Re-arm all", rearm } } })
+local P = win.pages.Slot
+local head = P.note("", 30)
+P.buttons({ { "◀ Slot", function() activeSlotIdx = (activeSlotIdx - 2) % #trapSlots + 1; showSlot() end },
+    { "Slot ▶", function() activeSlotIdx = activeSlotIdx % #trapSlots + 1; showSlot() end },
+    { "+ New slot", function() addTrapSlot(); render() end, PAL.on } })
+P.buttons({ { "🧱 Build me a pad", function() buildPad(1) end }, { "🧱 Big pad 3×3", function() buildPad(3) end },
+    { "⚒ Use hammer selection", function() if Hub.hammer then adopt(Hub.hammer.selection()) end end } })
+P.slider("Cooldown sec", function() local s = active(); return s and (s.cooldown or TRAP_COOLDOWN) or TRAP_COOLDOWN end,
+    function(v) local s = active(); if s then s.cooldown = v end end, 1, 60, 1)
+P.slider("Auto release sec", function() local s = active(); return s and s.release or 0 end,
+    function(v) local s = active(); if s then s.release = v end end, 0, 120, 5)
+P.toggle("One shot (fires once)", function() local s = active(); return s and s.oneShot == true end,
+    function(v) local s = active(); if s then s.oneShot = v; if not v then s.spent = false end end end)
+P.toggle("Never fire on my friends", function() local s = active(); return s and s.friendsSafe == true end,
+    function(v) local s = active(); if s then s.friendsSafe = v; if v then trapSlots.friendsChecked() end end end)
+P.toggle("Flash when it fires", function() local s = active(); return s and s.flash ~= false end,
+    function(v) local s = active(); if s then s.flash = v end end)
+P.note("Auto release sends the undo command (unmute, unfreeze...) after that many seconds. 0 = never.", 28)
+P.buttons({ { "💾 Save all pads", save }, { "📂 Load pads", loadPads } })
+
+local looks = win.pages.Looks
+looks.note("Painting changes only your own blocks in the active slot.", 18)
+local addLook = looks.grid(124, 30)
+for _, name in ipairs(LOOK_NAMES) do addLook(name, function() look(name) end) end
+for _, name in ipairs({ "Hazard", "Slot color", "Rainbow", "Pulse", "Chase lights" }) do addLook(name, function() look(name) end) end
+looks.buttons({ { "⏹ Stop live look", function() local s = active(); if s then style[s] = nil end end, PAL.off } })
+
+local mover = win.pages.Move
+mover.note("Your pad blocks come loose and move. They never chase players, and can't fire while moving.", 28)
+local addMove = mover.grid(124, 30)
+for _, kind in ipairs(MOVES) do addMove(kind, function() move(kind) end) end
+
+local logPage = win.pages.Log
+logPage.buttons({ { "Clear log", function() table.clear(log); for _, s in ipairs(trapSlots) do s.hits = 0 end render() end, PAL.off } })
+local logText = logPage.note("", 260)
+logText.TextYAlignment = Enum.TextYAlignment.Top
+
+win.onRefresh(function()
+    local s = active()
+    if not s then head.Text = "No slot" return end
+    head.Text = "Slot " .. activeSlotIdx .. " of " .. #trapSlots .. " · ;" .. s.cmd .. " (" .. s.mode .. ") · " .. #s.blocks
+        .. " block(s) · fired " .. (s.hits or 0) .. "×" .. (s.moving and " · MOVING" or "") .. (s.spent and " · USED UP" or "")
+        .. (trapOn and "" or " · traps are OFF")
+    local lines = {}
+    for i = 1, math.min(#log, 18) do
+        local e = log[i]
+        table.insert(lines, e.t .. "  slot " .. e.slot .. " · " .. e.name .. " · ;" .. e.cmd)
+    end
+    logText.Text = #lines > 0 and table.concat(lines, "\n") or "No pad has fired yet."
+    win.status(motion and ("Moving: " .. motion.kind) or (trapOn and "Traps armed" or "Traps off"), math.min(1, #s.blocks / 16))
+end)
+render = function() if win.frame.Visible then win.refresh() end end
+
+trapSlots.friendsChecked = function()
+    for _, p in ipairs(Players:GetPlayers()) do if p ~= LP then trapSlots.isFriend(p) end end
+end
+
+local previous = currentBody
+setPage(PA_Page)
+mkDiv(); mkSec("Pad Lab")
+mkBtn("🪤  Open Pad Lab (looks, moving, options, log)", function() win.open("Slot") end)
+mkBtn("⚒  Give me the Editor Hammer", function() Hub.hammer.give() end)
+mkBtn("⚒  Open the hammer menu", function() Hub.hammer.open("Select") end)
+mkBtn("🧱  Build a pad in front of me", function() buildPad(1) end)
+setPage(previous)
+
+SG.Destroying:Connect(function()
+    motion = nil
+    table.clear(style)
+    if tapConn then tapConn:Disconnect() end
+end)
+Hub.padlab = { open = function(page) win.open(page) end, adopt = adopt, build = buildPad, save = save, load = loadPads, slot = active, slots = trapSlots,
+    look = look, move = move, stop = stopMove, rearm = rearm, log = log, moving = function() return motion and motion.kind end,
+    point = function(p) if motion then table.insert(motion.points, p) end end, keepAway = keepAway }
 end)()
 
 -- ══════════════════════════════════════════════════════════════
